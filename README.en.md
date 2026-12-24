@@ -1,6 +1,6 @@
-# BGM-XCast
-
 <p align="center"><img src="logo/bgm-xcast-logo-256.png" alt="BGM-XCast" width="72" height="72"></p>
+
+<h1 align="center">BGM-XCast</h1>
 
 <p align="center">
   <a href="https://bgm-xcast.xswt.fyi/"><img src="https://img.shields.io/badge/Cloudflare-Live-F38020?logo=cloudflare&logoColor=white" alt="Cloudflare"></a>
@@ -48,4 +48,4 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for system design and [docs/DEV
 
 ## License
 
-[MIT](LICENSE) © 2026 xswt442-cmd
+[MIT](LICENSE)
