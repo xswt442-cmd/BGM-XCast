@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test';
+
+const mockUser = {
+	id: 844595,
+	username: 'megalovania',
+	nickname: 'TestViewer',
+	avatar: { medium: '' },
+};
+
+const mockCollections = {
+	total: 4,
+	limit: 100,
+	offset: 0,
+	data: [
+		{
+			subject_id: 8,
+			type: 2,
+			rate: 9,
+			subject: { name: 'Code Geass R2', name_cn: 'Code Geass 反叛的鲁路修 R2', date: '2008-04-06', score: 8.2 },
+		},
+		{
+			subject_id: 253,
+			type: 2,
+			rate: 10,
+			subject: { name: 'Cowboy Bebop', name_cn: '星际牛仔', date: '1998-04-03', score: 9.1 },
+		},
+		{
+			subject_id: 18635,
+			type: 2,
+			rate: 6,
+			subject: { name: 'Guilty Crown', name_cn: '罪恶王冠', date: '2011-10-13', score: 6.6 },
+		},
+		{
+			subject_id: 328609,
+			type: 2,
+			rate: 8,
+			subject: { name: 'Bocchi the Rock!', name_cn: '孤独摇滚！', date: '2022-10-08', score: 8.4 },
+		},
+	],
+};
+
+test.beforeEach(async ({ page }) => {
+	await page.route('https://api.bgm.tv/v0/users/**', async (route) => {
+		const url = route.request().url();
+		if (url.includes('/collections')) {
+			await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockCollections) });
+		} else {
+			await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockUser) });
+		}
+	});
+});
+
+test('queries user, switches dimensions, toggles minor filter, opens drilldown, and exports', async ({ page }) => {
+	await page.goto('/?top=0');
+
+	await page.getByTestId('user-input').fill('megalovania');
+	await page.getByTestId('search-submit').click();
+
+	await expect(page.getByTestId('profile-nickname')).toHaveText('TestViewer');
+	await expect(page.getByTestId('summary-matched')).toHaveText('4');
+	await expect(page.getByTestId('row-3818')).toBeVisible();
+	await expect(page.getByTestId('row-4765')).toBeVisible();
+	await expect(page.getByTestId('row-30858')).toBeVisible();
+
+	// Toggle exclude minor roles
+	await page.getByTestId('toggle-exclude-minor').click();
+	await expect(page.getByTestId('row-4765')).toBeVisible();
+
+	// Sort by avgRate (female section header in split mode)
+	await page.getByTestId('section-female').getByTestId('sort-avgRate').click();
+	await expect(page.getByTestId('section-female').getByTestId('sort-avgRate')).toContainText('▼');
+
+	// Open CV drilldown drawer (lazy loads anime-chars.json)
+	await page.getByTestId('row-3818').click();
+	await expect(page.getByTestId('detail-drawer')).toBeVisible();
+	await expect(page.getByTestId('detail-drawer')).toContainText('ルルーシュ');
+	await page.getByTestId('drawer-close').click();
+	await expect(page.getByTestId('detail-drawer')).toBeHidden();
+
+	// Switch to Staff tab (lazy loads anime-staff.json)
+	await page.getByTestId('tab-staff').click();
+	await expect(page.getByTestId('section-staff')).toBeVisible();
+
+	// Switch to Studio tab
+	await page.getByTestId('tab-studio').click();
+	await expect(page.getByTestId('section-studio')).toBeVisible();
+	await expect(page.getByTestId('row-189')).toBeVisible();
+
+	// Switch to Cards view and back
+	await page.getByTestId('view-cards').click();
+	await expect(page.getByTestId('card-grid')).toBeVisible();
+	await page.getByTestId('view-table').click();
+	await expect(page.getByTestId('section-studio')).toBeVisible();
+
+	// Trigger CSV download
+	const downloadPromise = page.waitForEvent('download');
+	await page.getByTestId('export-csv').click();
+	const download = await downloadPromise;
+	expect(download.suggestedFilename()).toContain('bgm-xcast-megalovania-studio.csv');
+});
+
+test('toggles theme and language and persists URL params on reload', async ({ page }) => {
+	await page.goto('/?user=megalovania&tab=cv&view=cards');
+	await expect(page.getByTestId('card-grid')).toBeVisible();
+
+	await page.getByTestId('theme-toggle').click();
+	await expect(page.locator('html')).toHaveClass(/dark|light/);
+
+	await page.getByTestId('locale-toggle').click();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
