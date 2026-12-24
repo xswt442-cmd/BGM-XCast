@@ -2,7 +2,7 @@
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "bgm-xcast",
 	"main": ".svelte-kit/cloudflare/_worker.js",
-	"compatibility_date": "2026-12-25",
+	"compatibility_date": "2026-12-24",
 	"assets": {
 		"directory": ".svelte-kit/cloudflare",
 		"binding": "ASSETS",
