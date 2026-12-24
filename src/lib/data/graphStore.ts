@@ -1,4 +1,11 @@
-import type { CharsGraph, CoreGraph, GraphManifest, RuntimeSubjectPatch, StaffGraph, SubjectTypeKey } from '$lib/engine/types';
+import type {
+	CharsGraph,
+	CoreGraph,
+	GraphManifest,
+	RuntimeSubjectPatch,
+	StaffGraph,
+	SubjectTypeKey,
+} from '$lib/engine/types';
 
 const DB_NAME = 'bgm-xcast-db';
 const DB_VERSION = 1;
@@ -7,7 +14,8 @@ const STORE_PATCHES = 'subjectPatches';
 const PATCH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Configurable base URL for graph shards (swap to R2 CDN URL when needed). */
-export const DATA_BASE_URL = (import.meta.env.PUBLIC_DATA_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '/data';
+export const DATA_BASE_URL =
+	(import.meta.env.PUBLIC_DATA_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '/data';
 
 interface StoredGraph<T> {
 	key: string;
@@ -105,10 +113,7 @@ export async function fetchManifest(subjectType: SubjectTypeKey = 'anime'): Prom
 	return (await res.json()) as GraphManifest;
 }
 
-async function fetchJsonWithProgress<T>(
-	url: string,
-	onProgress?: (loaded: number, total: number) => void,
-): Promise<T> {
+async function fetchJsonWithProgress<T>(url: string, onProgress?: (loaded: number, total: number) => void): Promise<T> {
 	const res = await fetch(url);
 	if (!res.ok) {
 		throw new Error(`Failed to fetch ${url}: HTTP ${res.status}`);

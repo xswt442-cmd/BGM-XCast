@@ -202,7 +202,11 @@ describe('ranking engine', () => {
 	});
 
 	it('always sorts null values last regardless of sort direction', () => {
-		const items = [{ name: 'A', score: null as number | null }, { name: 'B', score: 7.5 }, { name: 'C', score: 9.0 }];
+		const items = [
+			{ name: 'A', score: null as number | null },
+			{ name: 'B', score: 7.5 },
+			{ name: 'C', score: 9.0 },
+		];
 		expect(sortRows(items, 'score', 'desc').map((x) => x.name)).toEqual(['C', 'B', 'A']);
 		expect(sortRows(items, 'score', 'asc').map((x) => x.name)).toEqual(['B', 'C', 'A']);
 	});

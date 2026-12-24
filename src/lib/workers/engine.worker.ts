@@ -20,8 +20,7 @@ export type WorkerRequest =
 	| { id: number; type: 'drilldown'; filters: QueryFilters; entityId: number };
 
 export type WorkerResponse =
-	| { id: number; ok: true; result?: RankingResult | DrilldownResult | null }
-	| { id: number; ok: false; error: string };
+	{ id: number; ok: true; result?: RankingResult | DrilldownResult | null } | { id: number; ok: false; error: string };
 
 let core: CoreGraph | null = null;
 let staff: StaffGraph | null = null;

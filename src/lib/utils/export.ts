@@ -118,9 +118,7 @@ export function buildJson(result: RankingResult, username: string): string {
 			kind: result.kind,
 			summary: result.summary,
 			data:
-				result.kind === 'cv'
-					? { all: result.all, female: result.female, male: result.male }
-					: { rows: result.rows },
+				result.kind === 'cv' ? { all: result.all, female: result.female, male: result.male } : { rows: result.rows },
 		},
 		null,
 		2,
@@ -161,8 +159,7 @@ export function parseUrlState(search: string): UrlState {
 	const minorRaw = params.get('minor');
 	const excludeMinor = minorRaw === '0' ? false : minorRaw === '1' ? true : undefined;
 	const gRaw = params.get('gender');
-	const genderMode =
-		gRaw === 'split' || gRaw === 'all' || gRaw === 'female' || gRaw === 'male' ? gRaw : undefined;
+	const genderMode = gRaw === 'split' || gRaw === 'all' || gRaw === 'female' || gRaw === 'male' ? gRaw : undefined;
 	const topRaw = params.get('top');
 	const topN = topRaw && /^\d+$/.test(topRaw) ? Number(topRaw) : undefined;
 	const sortKey = params.get('sort') || undefined;
