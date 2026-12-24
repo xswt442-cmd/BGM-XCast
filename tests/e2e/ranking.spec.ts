@@ -92,19 +92,42 @@ test('queries user, switches dimensions, toggles minor filter, opens drilldown, 
 	await page.getByTestId('view-table').click();
 	await expect(page.getByTestId('section-studio')).toBeVisible();
 
-	// Trigger CSV download
+	// Trigger CSV download via unified Export dropdown
 	const downloadPromise = page.waitForEvent('download');
+	await page.getByTestId('export-trigger').click();
 	await page.getByTestId('export-csv').click();
 	const download = await downloadPromise;
 	expect(download.suggestedFilename()).toContain('bgm-xcast-megalovania-studio.csv');
 });
 
-test('toggles theme and language and persists URL params on reload', async ({ page }) => {
+test('supports 3-scheme themes, anchored settings popover, split mode menu, and language toggle', async ({ page }) => {
 	await page.goto('/?user=megalovania&tab=cv&view=cards');
 	await expect(page.getByTestId('card-grid')).toBeVisible();
 
-	await page.getByTestId('theme-toggle').click();
-	await expect(page.locator('html')).toHaveClass(/dark|light/);
+	// 3-scheme theme switcher
+	await page.getByTestId('theme-trigger').click();
+	await page.getByTestId('theme-opt-dark').click();
+	await expect(page.locator('html')).toHaveClass(/theme-dark/);
+
+	await page.getByTestId('theme-trigger').click();
+	await page.getByTestId('theme-opt-sky').click();
+	await expect(page.locator('html')).toHaveClass(/theme-sky/);
+
+	await page.getByTestId('theme-trigger').click();
+	await page.getByTestId('theme-opt-sun').click();
+	await expect(page.locator('html')).toHaveClass(/theme-sun/);
+
+	// Anchored settings popover (not fullscreen modal)
+	await page.getByTestId('settings-btn').click();
+	await expect(page.getByTestId('settings-popover')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByTestId('settings-popover')).toBeHidden();
+
+	// Split query button mode dropdown
+	await page.getByTestId('mode-trigger').click();
+	await page.getByTestId('mode-live').click();
+	await page.getByTestId('mode-trigger').click();
+	await page.getByTestId('mode-cached').click();
 
 	await page.getByTestId('locale-toggle').click();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
