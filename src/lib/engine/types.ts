@@ -127,6 +127,7 @@ export interface QueryFilters {
 	studioPositionIds: number[];
 	sortKey: string;
 	sortDir: SortDir;
+	preferPatch?: boolean;
 }
 
 export interface CvRow {

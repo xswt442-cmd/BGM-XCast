@@ -23,19 +23,32 @@ export class BgmApiError extends Error {
 	}
 }
 
-async function bgmGet<T>(path: string, token?: string): Promise<T> {
+async function bgmGet<T>(path: string, token?: string, signal?: AbortSignal, retries = 3): Promise<T> {
 	const headers = new Headers();
 	if (token?.trim()) {
 		headers.set('Authorization', `Bearer ${token.trim()}`);
 	}
-	const res = await fetch(`${BGM_API_BASE}${path}`, {
-		headers,
-		signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-	});
-	if (!res.ok) {
-		throw new BgmApiError(res.status, `Bangumi API error ${res.status} on ${path}`);
+	for (let attempt = 0; attempt <= retries; attempt += 1) {
+		if (signal?.aborted) {
+			throw new DOMException('Aborted', 'AbortError');
+		}
+		const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+		const reqSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
+		const res = await fetch(`${BGM_API_BASE}${path}`, {
+			headers,
+			signal: reqSignal,
+		});
+		if (res.status === 429 && attempt < retries) {
+			const waitMs = 1200 * (attempt + 1);
+			await new Promise((r) => setTimeout(r, waitMs));
+			continue;
+		}
+		if (!res.ok) {
+			throw new BgmApiError(res.status, `Bangumi API error ${res.status} on ${path}`);
+		}
+		return (await res.json()) as T;
 	}
-	return (await res.json()) as T;
+	throw new BgmApiError(429, `Bangumi API rate limited on ${path}`);
 }
 
 interface RawUser {
@@ -155,30 +168,42 @@ interface RawSubjectPerson {
 	career?: string[];
 }
 
-export async function fetchMissingSubjectsPatch(
-	missingItems: UserCollectionItem[],
+export async function fetchSubjectsLivePatch(
+	items: UserCollectionItem[],
 	positionNameToId: Map<string, number>,
 	token?: string,
-	onProgress?: (done: number, total: number) => void,
+	options?: {
+		concurrency?: number;
+		signal?: AbortSignal;
+		onProgress?: (done: number, total: number, cacheHits: number) => void;
+	},
 ): Promise<Record<string, RuntimeSubjectPatch>> {
 	const out: Record<string, RuntimeSubjectPatch> = {};
-	if (missingItems.length === 0) return out;
-	const limit = pLimit(3);
+	if (items.length === 0) return out;
+	const limit = pLimit(options?.concurrency ?? 4);
 	let done = 0;
+	let cacheHits = 0;
 
 	await Promise.all(
-		missingItems.map((item) =>
+		items.map((item) =>
 			limit(async () => {
+				if (options?.signal?.aborted) return;
 				try {
 					const cached = await getCachedPatch(item.subjectId);
 					if (cached) {
 						out[String(item.subjectId)] = cached;
+						cacheHits += 1;
 						return;
 					}
 					const [chars, persons] = await Promise.all([
-						bgmGet<RawSubjectCharacter[]>(`/v0/subjects/${item.subjectId}/characters`, token).catch(() => []),
-						bgmGet<RawSubjectPerson[]>(`/v0/subjects/${item.subjectId}/persons`, token).catch(() => []),
+						bgmGet<RawSubjectCharacter[]>(`/v0/subjects/${item.subjectId}/characters`, token, options?.signal).catch(
+							() => [],
+						),
+						bgmGet<RawSubjectPerson[]>(`/v0/subjects/${item.subjectId}/persons`, token, options?.signal).catch(
+							() => [],
+						),
 					]);
+					if (options?.signal?.aborted) return;
 					const cvEdges: number[] = [];
 					const staffEdges: number[] = [];
 					const personMap: Record<string, PersonTuple> = {};
@@ -216,11 +241,23 @@ export async function fetchMissingSubjectsPatch(
 					await saveCachedPatch(patch);
 				} finally {
 					done += 1;
-					onProgress?.(done, missingItems.length);
+					options?.onProgress?.(done, items.length, cacheHits);
 				}
 			}),
 		),
 	);
 
 	return out;
+}
+
+export async function fetchMissingSubjectsPatch(
+	missingItems: UserCollectionItem[],
+	positionNameToId: Map<string, number>,
+	token?: string,
+	onProgress?: (done: number, total: number) => void,
+): Promise<Record<string, RuntimeSubjectPatch>> {
+	return fetchSubjectsLivePatch(missingItems, positionNameToId, token, {
+		concurrency: 3,
+		onProgress: onProgress ? (done, total) => onProgress(done, total) : undefined,
+	});
 }

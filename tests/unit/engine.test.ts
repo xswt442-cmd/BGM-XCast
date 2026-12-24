@@ -201,6 +201,27 @@ describe('ranking engine', () => {
 		expect(dd.works.some((w) => w.subjectId === 999 && w.roles[0].characterName === '新角色')).toBe(true);
 	});
 
+	it('prefers live patch edges over core edges when preferPatch is true', () => {
+		const patch: Record<string, RuntimeSubjectPatch> = {
+			'253': {
+				sid: 253,
+				fetchedAt: Date.now(),
+				subject: ['星际牛仔', 'Cowboy Bebop', 1998, 9.1, 0],
+				persons: { '4765': ['花澤香菜', '花泽香菜', 1, 'f', 1] },
+				characters: { '777': '新配音角色' },
+				cvEdges: [4765, 777, 1],
+			},
+		};
+		const withoutPrefer = computeRanking(core, staff, patch, collections, baseFilters({ preferPatch: false }));
+		if (withoutPrefer.kind === 'cv') {
+			expect(withoutPrefer.female.find((r) => r.id === 4765)?.sw).toBe(2);
+		}
+		const withPrefer = computeRanking(core, staff, patch, collections, baseFilters({ preferPatch: true }));
+		if (withPrefer.kind === 'cv') {
+			expect(withPrefer.female.find((r) => r.id === 4765)?.sw).toBe(3);
+		}
+	});
+
 	it('always sorts null values last regardless of sort direction', () => {
 		const items = [
 			{ name: 'A', score: null as number | null },

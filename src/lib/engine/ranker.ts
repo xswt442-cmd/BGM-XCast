@@ -188,7 +188,9 @@ export function computeCvRanking(
 
 	for (const item of matched) {
 		const sidKey = String(item.subjectId);
-		const edges = core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges;
+		const edges = filters.preferPatch
+			? (patches[sidKey]?.cvEdges ?? core.cvEdges[sidKey])
+			: (core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges);
 		if (!edges || edges.length === 0) continue;
 		const meta = getSubjectMeta(core, patches, item);
 		const siteScore = meta[3] > 0 ? meta[3] : item.siteScore > 0 ? item.siteScore : 0;
@@ -369,7 +371,9 @@ export function computeStaffRanking(
 	const agg = new Map<number, StaffAgg>();
 	for (const item of matched) {
 		const sidKey = String(item.subjectId);
-		const edges = staff.staffEdges[sidKey] ?? patches[sidKey]?.staffEdges;
+		const edges = filters.preferPatch
+			? (patches[sidKey]?.staffEdges ?? staff.staffEdges[sidKey])
+			: (staff.staffEdges[sidKey] ?? patches[sidKey]?.staffEdges);
 		if (!edges || edges.length === 0) continue;
 		const meta = getSubjectMeta(core, patches, item);
 		const siteScore = meta[3] > 0 ? meta[3] : item.siteScore > 0 ? item.siteScore : 0;
@@ -543,7 +547,9 @@ export function getDrilldown(
 		const roles: DrilldownRole[] = [];
 
 		if (filters.tab === 'cv') {
-			const edges = core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges;
+			const edges = filters.preferPatch
+				? (patches[sidKey]?.cvEdges ?? core.cvEdges[sidKey])
+				: (core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges);
 			if (edges) {
 				for (let i = 0; i < edges.length; i += 3) {
 					if (edges[i] !== entityId) continue;
@@ -555,7 +561,9 @@ export function getDrilldown(
 				}
 			}
 		} else if (staff) {
-			const edges = staff.staffEdges[sidKey] ?? patches[sidKey]?.staffEdges;
+			const edges = filters.preferPatch
+				? (patches[sidKey]?.staffEdges ?? staff.staffEdges[sidKey])
+				: (staff.staffEdges[sidKey] ?? patches[sidKey]?.staffEdges);
 			if (edges) {
 				for (let i = 0; i < edges.length; i += 2) {
 					if (edges[i] !== entityId) continue;
