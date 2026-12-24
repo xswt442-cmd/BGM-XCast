@@ -1,0 +1,62 @@
+import io
+import json
+import os
+import sys
+import unittest
+import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import build_graph  # noqa: E402
+
+
+class TestBuildGraph(unittest.TestCase):
+    def setUp(self):
+        self.positions = build_graph.load_positions(build_graph.DEFAULT_POSITIONS)
+
+    def test_parse_infobox_gender_does_not_bleed_next_line(self):
+        # Regression test: empty |性别= followed by |生日= must return ""
+        ib = "{{Infobox\n|简体中文名= 大河内一楼\n|性别=\n|生日= 1968年3月28日\n}}"
+        self.assertEqual(build_graph.parse_infobox_gender(ib), "")
+        self.assertEqual(build_graph.parse_infobox_cn_name(ib), "大河内一楼")
+
+    def test_parse_infobox_gender_normalizes_values(self):
+        self.assertEqual(build_graph.parse_infobox_gender("|性别= 女\n"), "f")
+        self.assertEqual(build_graph.parse_infobox_gender("|性别= 女性\n"), "f")
+        self.assertEqual(build_graph.parse_infobox_gender("|性别= 男\n"), "m")
+        self.assertEqual(build_graph.parse_infobox_gender("|性别= 男性\n"), "m")
+        self.assertEqual(build_graph.parse_infobox_gender("|性别= 非二元性别\n"), "")
+
+    def test_build_from_fixture_matches_expected_structure_and_denominators(self):
+        raw_zip = build_graph.make_fixture_zip()
+        with zipfile.ZipFile(io.BytesIO(raw_zip)) as zf:
+            manifest, core, staff, chars = build_graph.build_from_zip(
+                zf, "anime", self.positions, "fixture-v1", "fixture", "abc123"
+            )
+
+        self.assertEqual(manifest["subjectType"], "anime")
+        self.assertEqual(manifest["subjectTypeId"], 2)
+        self.assertEqual(manifest["stats"]["subjects"], 4)  # game 999001 excluded
+
+        # CV 4765: works {8, 18635}, chars {2, 5, 3(minor)}, leads {2, 5}
+        den_4765 = core["cvDen"]["4765"]
+        self.assertEqual(den_4765, [2, 2, 2, 2, 2, 3, 3])
+        self.assertEqual(core["cvDen"]["4232"], [2, 2, 2, 2, 2, 2, 2])
+        # CV 30858: subject 18635 char 7 (rt=2), subject 328609 char 6 (rt=1) & char 3 (rt=4)
+        self.assertEqual(core["cvDen"]["30858"], [2, 2, 2, 1, 2, 3, 3])
+
+        # Person 1002 had blank gender followed by |生日=, must be ""
+        self.assertEqual(core["persons"]["1002"][3], "")
+
+        # Invalid position 4003 dropped from subject 8
+        edges_8 = staff["staffEdges"]["8"]
+        pos_list_8 = [edges_8[i + 1] for i in range(0, len(edges_8), 2)]
+        self.assertNotIn(4003, pos_list_8)
+        self.assertIn(67, pos_list_8)
+
+        # Character dictionary populated
+        self.assertEqual(chars["characters"]["1"], "ルルーシュ")
+        self.assertNotIn("99999", chars["characters"])
+
+
+if __name__ == "__main__":
+    unittest.main()

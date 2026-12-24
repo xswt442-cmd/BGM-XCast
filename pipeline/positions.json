@@ -1,0 +1,1627 @@
+{
+  "subjectType": "anime",
+  "subjectTypeId": 2,
+  "categories": [
+    {
+      "id": "director",
+      "cn": "导演类",
+      "order": 1
+    },
+    {
+      "id": "storyboard",
+      "cn": "分镜/脚本类",
+      "order": 2
+    },
+    {
+      "id": "direction",
+      "cn": "演出类",
+      "order": 3
+    },
+    {
+      "id": "animation",
+      "cn": "作画类",
+      "order": 4
+    },
+    {
+      "id": "design",
+      "cn": "设定类",
+      "order": 5
+    },
+    {
+      "id": "art",
+      "cn": "美术类",
+      "order": 6
+    },
+    {
+      "id": "music",
+      "cn": "声音类",
+      "order": 7
+    },
+    {
+      "id": "production",
+      "cn": "制作类",
+      "order": 8
+    },
+    {
+      "id": "producer",
+      "cn": "制片类",
+      "order": 9
+    },
+    {
+      "id": "colorist",
+      "cn": "色彩类",
+      "order": 10
+    },
+    {
+      "id": "visual",
+      "cn": "视觉类",
+      "order": 11
+    },
+    {
+      "id": "assistant",
+      "cn": "助理类",
+      "order": 12
+    }
+  ],
+  "presets": {
+    "staffCore": [
+      2,
+      74,
+      10,
+      3,
+      4,
+      5,
+      8,
+      7,
+      6,
+      14,
+      15,
+      11,
+      1
+    ],
+    "director": [
+      74,
+      2,
+      72
+    ],
+    "script": [
+      10,
+      3
+    ],
+    "storyboard": [
+      4,
+      5,
+      89
+    ],
+    "design": [
+      7,
+      8,
+      106,
+      11
+    ],
+    "animationDirector": [
+      14,
+      15,
+      92
+    ],
+    "music": [
+      6
+    ],
+    "studioCore": [
+      67
+    ],
+    "studioExtended": [
+      67,
+      42,
+      76,
+      65,
+      45,
+      63,
+      174
+    ]
+  },
+  "positions": {
+    "1": {
+      "id": 1,
+      "cn": "原作",
+      "en": "Original Creator/Original Work",
+      "categories": [
+        "design"
+      ]
+    },
+    "2": {
+      "id": 2,
+      "cn": "导演",
+      "en": "Director/Direction",
+      "categories": [
+        "director"
+      ]
+    },
+    "3": {
+      "id": 3,
+      "cn": "脚本",
+      "en": "Script/Screenplay",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "4": {
+      "id": 4,
+      "cn": "分镜",
+      "en": "Storyboard",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "5": {
+      "id": 5,
+      "cn": "演出",
+      "en": "Episode Direction",
+      "categories": [
+        "direction"
+      ]
+    },
+    "6": {
+      "id": 6,
+      "cn": "音乐",
+      "en": "Music",
+      "categories": [
+        "music"
+      ]
+    },
+    "7": {
+      "id": 7,
+      "cn": "人物原案",
+      "en": "Original Character Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "8": {
+      "id": 8,
+      "cn": "人物设定",
+      "en": "Character Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "9": {
+      "id": 9,
+      "cn": "构图",
+      "en": "Layout",
+      "categories": [
+        "direction"
+      ]
+    },
+    "10": {
+      "id": 10,
+      "cn": "系列构成",
+      "en": "Series Composition",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "11": {
+      "id": 11,
+      "cn": "美术监督",
+      "en": "Art Direction",
+      "categories": [
+        "art",
+        "director"
+      ]
+    },
+    "13": {
+      "id": 13,
+      "cn": "色彩设计",
+      "en": "Color Design",
+      "categories": [
+        "design",
+        "colorist"
+      ]
+    },
+    "14": {
+      "id": 14,
+      "cn": "总作画监督",
+      "en": "Chief Animation Director",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "15": {
+      "id": 15,
+      "cn": "作画监督",
+      "en": "Animation Direction",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "16": {
+      "id": 16,
+      "cn": "机械设定",
+      "en": "Mechanical Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "17": {
+      "id": 17,
+      "cn": "摄影监督",
+      "en": "Director of Photography",
+      "categories": [
+        "director",
+        "production"
+      ]
+    },
+    "18": {
+      "id": 18,
+      "cn": "监修",
+      "en": "Supervision/Supervisor",
+      "categories": [
+        "director"
+      ]
+    },
+    "19": {
+      "id": 19,
+      "cn": "道具设计",
+      "en": "Prop Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "20": {
+      "id": 20,
+      "cn": "原画",
+      "en": "Key Animation",
+      "categories": [
+        "direction",
+        "animation"
+      ]
+    },
+    "21": {
+      "id": 21,
+      "cn": "第二原画",
+      "en": "2nd Key Animation",
+      "categories": [
+        "direction",
+        "animation"
+      ]
+    },
+    "22": {
+      "id": 22,
+      "cn": "动画检查",
+      "en": "Animation Check",
+      "categories": [
+        "direction",
+        "animation"
+      ]
+    },
+    "23": {
+      "id": 23,
+      "cn": "助理制片人",
+      "en": "Assistant Producer",
+      "categories": []
+    },
+    "24": {
+      "id": 24,
+      "cn": "制作助理",
+      "en": "Associate Producer",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "25": {
+      "id": 25,
+      "cn": "背景美术",
+      "en": "Background Art",
+      "categories": [
+        "art",
+        "design"
+      ]
+    },
+    "26": {
+      "id": 26,
+      "cn": "色彩指定",
+      "en": "Color Setting",
+      "categories": [
+        "design",
+        "colorist"
+      ]
+    },
+    "27": {
+      "id": 27,
+      "cn": "数码绘图",
+      "en": "Digital Paint",
+      "categories": [
+        "design"
+      ]
+    },
+    "28": {
+      "id": 28,
+      "cn": "剪辑",
+      "en": "Editing",
+      "categories": [
+        "production"
+      ]
+    },
+    "29": {
+      "id": 29,
+      "cn": "原案",
+      "en": "Original Plan",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "30": {
+      "id": 30,
+      "cn": "主题歌编曲",
+      "en": "Theme Song Arrangement",
+      "categories": [
+        "music"
+      ]
+    },
+    "31": {
+      "id": 31,
+      "cn": "主题歌作曲",
+      "en": "Theme Song Composition",
+      "categories": [
+        "music"
+      ]
+    },
+    "32": {
+      "id": 32,
+      "cn": "主题歌作词",
+      "en": "Theme Song Lyrics",
+      "categories": [
+        "music"
+      ]
+    },
+    "33": {
+      "id": 33,
+      "cn": "主题歌演出",
+      "en": "Theme Song Performance",
+      "categories": [
+        "music"
+      ]
+    },
+    "34": {
+      "id": 34,
+      "cn": "插入歌演出",
+      "en": "Inserted Song Performance",
+      "categories": [
+        "music"
+      ]
+    },
+    "35": {
+      "id": 35,
+      "cn": "企画",
+      "en": "Planning",
+      "categories": [
+        "production"
+      ]
+    },
+    "36": {
+      "id": 36,
+      "cn": "企划制作人",
+      "en": "Planning Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "37": {
+      "id": 37,
+      "cn": "制作管理",
+      "en": "Production Manager",
+      "categories": [
+        "production"
+      ]
+    },
+    "38": {
+      "id": 38,
+      "cn": "宣传",
+      "en": "Publicity",
+      "categories": [
+        "production"
+      ]
+    },
+    "39": {
+      "id": 39,
+      "cn": "录音",
+      "en": "Recording",
+      "categories": [
+        "music"
+      ]
+    },
+    "40": {
+      "id": 40,
+      "cn": "录音助理",
+      "en": "Recording Assistant",
+      "categories": [
+        "music",
+        "assistant"
+      ]
+    },
+    "41": {
+      "id": 41,
+      "cn": "系列监督",
+      "en": "Series Production Director",
+      "categories": [
+        "director"
+      ]
+    },
+    "42": {
+      "id": 42,
+      "cn": "製作",
+      "en": "Production",
+      "categories": [
+        "production"
+      ]
+    },
+    "43": {
+      "id": 43,
+      "cn": "设定",
+      "en": "Setting",
+      "categories": [
+        "design"
+      ]
+    },
+    "44": {
+      "id": 44,
+      "cn": "音响监督",
+      "en": "Sound Director",
+      "categories": [
+        "director",
+        "music"
+      ]
+    },
+    "45": {
+      "id": 45,
+      "cn": "音响",
+      "en": "Sound",
+      "categories": [
+        "music"
+      ]
+    },
+    "46": {
+      "id": 46,
+      "cn": "音效",
+      "en": "Sound Effects",
+      "categories": [
+        "music"
+      ]
+    },
+    "47": {
+      "id": 47,
+      "cn": "特效",
+      "en": "Special Effects",
+      "categories": [
+        "production",
+        "visual"
+      ]
+    },
+    "48": {
+      "id": 48,
+      "cn": "配音监督",
+      "en": "ADR Director",
+      "categories": [
+        "music",
+        "director"
+      ]
+    },
+    "49": {
+      "id": 49,
+      "cn": "联合导演",
+      "en": "Co-Director",
+      "categories": [
+        "director"
+      ]
+    },
+    "50": {
+      "id": 50,
+      "cn": "背景设定",
+      "en": "Setting",
+      "categories": [
+        "design"
+      ]
+    },
+    "51": {
+      "id": 51,
+      "cn": "补间动画",
+      "en": "In-Between Animation",
+      "categories": [
+        "animation"
+      ]
+    },
+    "52": {
+      "id": 52,
+      "cn": "执行制片人",
+      "en": "Executive Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "53": {
+      "id": 53,
+      "cn": "助理制片人",
+      "en": "Assistant Producer",
+      "categories": [
+        "producer",
+        "assistant"
+      ]
+    },
+    "54": {
+      "id": 54,
+      "cn": "制片人",
+      "en": "Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "55": {
+      "id": 55,
+      "cn": "音乐助理",
+      "en": "Music Assistant",
+      "categories": [
+        "music",
+        "assistant"
+      ]
+    },
+    "56": {
+      "id": 56,
+      "cn": "制作进行",
+      "en": "Assistant Production Manager",
+      "categories": [
+        "production"
+      ]
+    },
+    "57": {
+      "id": 57,
+      "cn": "演员监督",
+      "en": "Casting Director",
+      "categories": [
+        "producer",
+        "director"
+      ]
+    },
+    "58": {
+      "id": 58,
+      "cn": "总制片人",
+      "en": "Chief Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "59": {
+      "id": 59,
+      "cn": "联合制片人",
+      "en": "Co-Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "60": {
+      "id": 60,
+      "cn": "台词编辑",
+      "en": "Dialogue Editing",
+      "categories": [
+        "production"
+      ]
+    },
+    "61": {
+      "id": 61,
+      "cn": "后期制片协调",
+      "en": "Post-Production Assistant",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "62": {
+      "id": 62,
+      "cn": "制作助理",
+      "en": "Production Assistant",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "63": {
+      "id": 63,
+      "cn": "制作",
+      "en": "Production",
+      "categories": [
+        "production"
+      ]
+    },
+    "64": {
+      "id": 64,
+      "cn": "制作协调",
+      "en": "Production Coordination",
+      "categories": [
+        "production"
+      ]
+    },
+    "65": {
+      "id": 65,
+      "cn": "音乐制作",
+      "en": "Music Work",
+      "categories": [
+        "music",
+        "production"
+      ]
+    },
+    "66": {
+      "id": 66,
+      "cn": "特别鸣谢",
+      "en": "Special Thanks",
+      "categories": [
+        "assistant"
+      ]
+    },
+    "67": {
+      "id": 67,
+      "cn": "动画制作",
+      "en": "Animation Work",
+      "categories": [
+        "production"
+      ]
+    },
+    "69": {
+      "id": 69,
+      "cn": "CG 导演",
+      "en": "CG Director",
+      "categories": [
+        "director",
+        "production"
+      ]
+    },
+    "70": {
+      "id": 70,
+      "cn": "机械作画监督",
+      "en": "Mechanical Animation Direction",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "71": {
+      "id": 71,
+      "cn": "美术设计",
+      "en": "Art Design",
+      "categories": [
+        "art",
+        "design"
+      ]
+    },
+    "72": {
+      "id": 72,
+      "cn": "副导演",
+      "en": "Assistant Director",
+      "categories": [
+        "director",
+        "assistant"
+      ]
+    },
+    "73": {
+      "id": 73,
+      "cn": "OP・ED 分镜",
+      "en": "OP ED",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "74": {
+      "id": 74,
+      "cn": "总导演",
+      "en": "Chief Director",
+      "categories": [
+        "director"
+      ]
+    },
+    "75": {
+      "id": 75,
+      "cn": "3DCG",
+      "en": "3DCG",
+      "categories": [
+        "production"
+      ]
+    },
+    "76": {
+      "id": 76,
+      "cn": "制作协力",
+      "en": "Work Assistance",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "77": {
+      "id": 77,
+      "cn": "动作作画监督",
+      "en": "Action Animation Direction",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "80": {
+      "id": 80,
+      "cn": "监制",
+      "en": "Supervising Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "81": {
+      "id": 81,
+      "cn": "协力",
+      "en": "Assistance",
+      "categories": [
+        "assistant"
+      ]
+    },
+    "82": {
+      "id": 82,
+      "cn": "摄影",
+      "en": "Photography",
+      "categories": [
+        "production"
+      ]
+    },
+    "83": {
+      "id": 83,
+      "cn": "制作进行协力",
+      "en": "Assistant Production Manager Assistance",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "84": {
+      "id": 84,
+      "cn": "设定制作",
+      "en": "Design Manager",
+      "categories": [
+        "design"
+      ]
+    },
+    "85": {
+      "id": 85,
+      "cn": "音乐制作人",
+      "en": "Music Producer",
+      "categories": [
+        "music",
+        "production"
+      ]
+    },
+    "86": {
+      "id": 86,
+      "cn": "3DCG 导演",
+      "en": "3DCG Director",
+      "categories": [
+        "director",
+        "production"
+      ]
+    },
+    "87": {
+      "id": 87,
+      "cn": "动画制片人",
+      "en": "Animation Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "88": {
+      "id": 88,
+      "cn": "特效作画监督",
+      "en": "Special Effects Animation Direction",
+      "categories": [
+        "director",
+        "production",
+        "visual"
+      ]
+    },
+    "89": {
+      "id": 89,
+      "cn": "主演出",
+      "en": "Chief Episode Direction",
+      "categories": [
+        "direction"
+      ]
+    },
+    "90": {
+      "id": 90,
+      "cn": "作画监督助理",
+      "en": "Assistant Animation Direction",
+      "categories": [
+        "assistant",
+        "animation"
+      ]
+    },
+    "91": {
+      "id": 91,
+      "cn": "演出助理",
+      "en": "Assistant Episode Direction",
+      "categories": [
+        "direction",
+        "assistant"
+      ]
+    },
+    "92": {
+      "id": 92,
+      "cn": "主动画师",
+      "en": "Main Animator",
+      "categories": [
+        "direction",
+        "animation"
+      ]
+    },
+    "93": {
+      "id": 93,
+      "cn": "上色",
+      "en": "",
+      "categories": [
+        "colorist"
+      ]
+    },
+    "94": {
+      "id": 94,
+      "cn": "上色检查",
+      "en": "",
+      "categories": [
+        "colorist"
+      ]
+    },
+    "95": {
+      "id": 95,
+      "cn": "色彩检查",
+      "en": "",
+      "categories": [
+        "colorist"
+      ]
+    },
+    "96": {
+      "id": 96,
+      "cn": "美术板",
+      "en": "",
+      "categories": [
+        "art"
+      ]
+    },
+    "97": {
+      "id": 97,
+      "cn": "美术",
+      "en": "",
+      "categories": [
+        "art"
+      ]
+    },
+    "98": {
+      "id": 98,
+      "cn": "印象板",
+      "en": "",
+      "categories": [
+        "art",
+        "design"
+      ]
+    },
+    "99": {
+      "id": 99,
+      "cn": "2D 设计",
+      "en": "2D WORKS",
+      "categories": [
+        "design"
+      ]
+    },
+    "100": {
+      "id": 100,
+      "cn": "3D 设计",
+      "en": "3D WORKS",
+      "categories": [
+        "design"
+      ]
+    },
+    "101": {
+      "id": 101,
+      "cn": "技术导演",
+      "en": "Technical Director",
+      "categories": [
+        "director",
+        "production"
+      ]
+    },
+    "102": {
+      "id": 102,
+      "cn": "特技导演",
+      "en": "",
+      "categories": [
+        "director",
+        "production"
+      ]
+    },
+    "103": {
+      "id": 103,
+      "cn": "色彩脚本",
+      "en": "Color Script",
+      "categories": [
+        "colorist"
+      ]
+    },
+    "104": {
+      "id": 104,
+      "cn": "分镜协力",
+      "en": "",
+      "categories": [
+        "storyboard",
+        "assistant"
+      ]
+    },
+    "105": {
+      "id": 105,
+      "cn": "分镜抄写",
+      "en": "",
+      "categories": [
+        "storyboard",
+        "assistant"
+      ]
+    },
+    "106": {
+      "id": 106,
+      "cn": "副人物设定",
+      "en": "Sub-Character Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "107": {
+      "id": 107,
+      "cn": "客座人物设定",
+      "en": "Guest character design",
+      "categories": [
+        "design"
+      ]
+    },
+    "108": {
+      "id": 108,
+      "cn": "构图监修",
+      "en": "",
+      "categories": [
+        "direction"
+      ]
+    },
+    "109": {
+      "id": 109,
+      "cn": "构图作画监督",
+      "en": "",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "110": {
+      "id": 110,
+      "cn": "总作画监督助理",
+      "en": "",
+      "categories": [
+        "assistant",
+        "animation"
+      ]
+    },
+    "111": {
+      "id": 111,
+      "cn": "道具作画监督",
+      "en": "",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "112": {
+      "id": 112,
+      "cn": "概念设计",
+      "en": "Concept Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "113": {
+      "id": 113,
+      "cn": "服装设计",
+      "en": "Costume Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "114": {
+      "id": 114,
+      "cn": "标题设计",
+      "en": "Title Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "115": {
+      "id": 115,
+      "cn": "设定协力",
+      "en": "Setting Cooperation",
+      "categories": [
+        "design",
+        "assistant"
+      ]
+    },
+    "116": {
+      "id": 116,
+      "cn": "音乐监督",
+      "en": "Music Director",
+      "categories": [
+        "music",
+        "director"
+      ]
+    },
+    "117": {
+      "id": 117,
+      "cn": "选曲",
+      "en": "Music Selection",
+      "categories": [
+        "music"
+      ]
+    },
+    "118": {
+      "id": 118,
+      "cn": "插入歌作词",
+      "en": "Inserted Song Lyrics",
+      "categories": [
+        "music"
+      ]
+    },
+    "119": {
+      "id": 119,
+      "cn": "插入歌作曲",
+      "en": "Inserted Song Composition",
+      "categories": [
+        "music"
+      ]
+    },
+    "120": {
+      "id": 120,
+      "cn": "插入歌编曲",
+      "en": "Inserted Song Arrangement",
+      "categories": [
+        "music"
+      ]
+    },
+    "121": {
+      "id": 121,
+      "cn": "创意制片人",
+      "en": "Creative Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "122": {
+      "id": 122,
+      "cn": "副制片人",
+      "en": "Associate Producer",
+      "categories": [
+        "producer",
+        "assistant"
+      ]
+    },
+    "123": {
+      "id": 123,
+      "cn": "制作统括",
+      "en": "Chief Production Supervisor",
+      "categories": [
+        "production"
+      ]
+    },
+    "124": {
+      "id": 124,
+      "cn": "现场制片人",
+      "en": "Line Producer",
+      "categories": [
+        "producer",
+        "production"
+      ]
+    },
+    "125": {
+      "id": 125,
+      "cn": "文艺制作",
+      "en": "Literary Producer",
+      "categories": [
+        "producer"
+      ]
+    },
+    "127": {
+      "id": 127,
+      "cn": "企画协力",
+      "en": "Planning Cooperation",
+      "categories": [
+        "producer",
+        "assistant"
+      ]
+    },
+    "128": {
+      "id": 128,
+      "cn": "OP・ED 演出",
+      "en": "OP・ED Direction",
+      "categories": [
+        "direction"
+      ]
+    },
+    "129": {
+      "id": 129,
+      "cn": "Bank 分镜演出",
+      "en": "Bank Storyboard Direction",
+      "categories": [
+        "direction"
+      ]
+    },
+    "130": {
+      "id": 130,
+      "cn": "Live 分镜演出",
+      "en": "Live Storyboard Direction",
+      "categories": [
+        "direction"
+      ]
+    },
+    "131": {
+      "id": 131,
+      "cn": "剧中剧分镜演出",
+      "en": "Meta-story Storyboard Direction",
+      "categories": [
+        "direction"
+      ]
+    },
+    "132": {
+      "id": 132,
+      "cn": "剧中剧人设",
+      "en": "Meta-story Character Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "133": {
+      "id": 133,
+      "cn": "视觉导演",
+      "en": "Visual Director",
+      "categories": [
+        "visual",
+        "director"
+      ]
+    },
+    "134": {
+      "id": 134,
+      "cn": "创意总监",
+      "en": "Creative Supervisor/Director",
+      "categories": [
+        "director"
+      ]
+    },
+    "135": {
+      "id": 135,
+      "cn": "特摄效果",
+      "en": "Tokusatsu Effects",
+      "categories": [
+        "production",
+        "visual"
+      ]
+    },
+    "136": {
+      "id": 136,
+      "cn": "视觉效果",
+      "en": "Visual Effects",
+      "categories": [
+        "visual"
+      ]
+    },
+    "137": {
+      "id": 137,
+      "cn": "动作导演",
+      "en": "",
+      "categories": [
+        "director",
+        "production"
+      ]
+    },
+    "138": {
+      "id": 138,
+      "cn": "转场绘",
+      "en": "Eyecatch Art",
+      "categories": [
+        "animation",
+        "visual"
+      ]
+    },
+    "139": {
+      "id": 139,
+      "cn": "插画",
+      "en": "Illustration",
+      "categories": [
+        "animation",
+        "design"
+      ]
+    },
+    "140": {
+      "id": 140,
+      "cn": "角色作画监督",
+      "en": "Character Animation Director",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "141": {
+      "id": 141,
+      "cn": "作画监修",
+      "en": "Animation Supervisor",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "142": {
+      "id": 142,
+      "cn": "机设原案",
+      "en": "Mechanical Design Concept",
+      "categories": [
+        "design"
+      ]
+    },
+    "143": {
+      "id": 143,
+      "cn": "概念艺术",
+      "en": "Concept Art",
+      "categories": [
+        "design"
+      ]
+    },
+    "144": {
+      "id": 144,
+      "cn": "视觉概念",
+      "en": "Visual Concept",
+      "categories": [
+        "design",
+        "visual"
+      ]
+    },
+    "145": {
+      "id": 145,
+      "cn": "画面设计",
+      "en": "Scene Design",
+      "categories": [
+        "design",
+        "visual"
+      ]
+    },
+    "146": {
+      "id": 146,
+      "cn": "怪物设计",
+      "en": "Monster Design",
+      "categories": [
+        "design"
+      ]
+    },
+    "147": {
+      "id": 147,
+      "cn": "故事概念",
+      "en": "Story Concept",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "148": {
+      "id": 148,
+      "cn": "剧本协调",
+      "en": "Scenario Coordinator",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "149": {
+      "id": 149,
+      "cn": "脚本协力",
+      "en": "Script Cooperation",
+      "categories": [
+        "storyboard",
+        "assistant"
+      ]
+    },
+    "150": {
+      "id": 150,
+      "cn": "副系列构成",
+      "en": "Associate Series Composition",
+      "categories": [
+        "storyboard"
+      ]
+    },
+    "151": {
+      "id": 151,
+      "cn": "构成协力",
+      "en": "Series Composition Cooperation",
+      "categories": [
+        "storyboard",
+        "assistant"
+      ]
+    },
+    "152": {
+      "id": 152,
+      "cn": "录音工作室",
+      "en": "Recording Studio",
+      "categories": [
+        "music",
+        "production"
+      ]
+    },
+    "153": {
+      "id": 153,
+      "cn": "整音",
+      "en": "Sound Mixing",
+      "categories": [
+        "music"
+      ]
+    },
+    "154": {
+      "id": 154,
+      "cn": "音响制作担当",
+      "en": "Sound Production Coordinator",
+      "categories": [
+        "music",
+        "production"
+      ]
+    },
+    "155": {
+      "id": 155,
+      "cn": "在线剪辑",
+      "en": "Online Editing",
+      "categories": [
+        "production"
+      ]
+    },
+    "156": {
+      "id": 156,
+      "cn": "离线剪辑",
+      "en": "Offline Editing",
+      "categories": [
+        "production"
+      ]
+    },
+    "157": {
+      "id": 157,
+      "cn": "3D 动画师",
+      "en": "3D Animator",
+      "categories": [
+        "production",
+        "animation"
+      ]
+    },
+    "158": {
+      "id": 158,
+      "cn": "CG 制作人",
+      "en": "CG Producer",
+      "categories": [
+        "producer",
+        "production"
+      ]
+    },
+    "159": {
+      "id": 159,
+      "cn": "宣传制片人",
+      "en": "Publicity Producer",
+      "categories": [
+        "producer",
+        "production"
+      ]
+    },
+    "160": {
+      "id": 160,
+      "cn": "美术制作人",
+      "en": "Art Producer",
+      "categories": [
+        "producer",
+        "art"
+      ]
+    },
+    "161": {
+      "id": 161,
+      "cn": "音响制作人",
+      "en": "Sound Producer",
+      "categories": [
+        "producer",
+        "music"
+      ]
+    },
+    "162": {
+      "id": 162,
+      "cn": "CG 制作进行",
+      "en": "CG Production Coordinator",
+      "categories": [
+        "producer",
+        "production"
+      ]
+    },
+    "163": {
+      "id": 163,
+      "cn": "美术制作进行",
+      "en": "Art Production Coordinator",
+      "categories": [
+        "producer",
+        "art",
+        "production"
+      ]
+    },
+    "164": {
+      "id": 164,
+      "cn": "美术监督助理",
+      "en": "Assistant Art Director",
+      "categories": [
+        "assistant",
+        "art"
+      ]
+    },
+    "165": {
+      "id": 165,
+      "cn": "色彩设计助理",
+      "en": "Assistant Color Designer",
+      "categories": [
+        "assistant",
+        "colorist"
+      ]
+    },
+    "166": {
+      "id": 166,
+      "cn": "摄影监督助理",
+      "en": "Assistant Director of Photography",
+      "categories": [
+        "assistant",
+        "production"
+      ]
+    },
+    "167": {
+      "id": 167,
+      "cn": "制作管理助理",
+      "en": "Assistant Production Desk",
+      "categories": [
+        "assistant",
+        "production"
+      ]
+    },
+    "168": {
+      "id": 168,
+      "cn": "设定制作助理",
+      "en": "Assistant Design Manager",
+      "categories": [
+        "assistant",
+        "design"
+      ]
+    },
+    "169": {
+      "id": 169,
+      "cn": "剪辑助理",
+      "en": "Assistant Editor",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "170": {
+      "id": 170,
+      "cn": "宣传协力",
+      "en": "Publicity Cooperation",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "171": {
+      "id": 171,
+      "cn": "建模/模型",
+      "en": "Modeling",
+      "categories": [
+        "design",
+        "production"
+      ]
+    },
+    "172": {
+      "id": 172,
+      "cn": "视觉开发/外观开发",
+      "en": "Look Development",
+      "categories": [
+        "design",
+        "production",
+        "visual"
+      ]
+    },
+    "173": {
+      "id": 173,
+      "cn": "动画导演",
+      "en": "Animation Director",
+      "categories": [
+        "director",
+        "animation"
+      ]
+    },
+    "174": {
+      "id": 174,
+      "cn": "发行",
+      "en": "Distribution",
+      "categories": [
+        "production"
+      ]
+    },
+    "175": {
+      "id": 175,
+      "cn": "原作协力",
+      "en": "Original Work Cooperation",
+      "categories": [
+        "storyboard",
+        "assistant"
+      ]
+    },
+    "176": {
+      "id": 176,
+      "cn": "製作协力",
+      "en": "Production Cooperation",
+      "categories": [
+        "production",
+        "assistant"
+      ]
+    },
+    "177": {
+      "id": 177,
+      "cn": "製作统括",
+      "en": "Production Supervisor",
+      "categories": [
+        "producer",
+        "production"
+      ]
+    },
+    "178": {
+      "id": 178,
+      "cn": "制作事务",
+      "en": "Production Administration",
+      "categories": [
+        "production"
+      ]
+    },
+    "179": {
+      "id": 179,
+      "cn": "OP・ED 动画制作",
+      "en": "OP・ED Animation Production",
+      "categories": [
+        "production"
+      ]
+    },
+    "180": {
+      "id": 180,
+      "cn": "3DCG 导演助理",
+      "en": "Assistant 3DCG Director",
+      "categories": [
+        "director",
+        "production",
+        "assistant"
+      ]
+    },
+    "181": {
+      "id": 181,
+      "cn": "CG 导演助理",
+      "en": "Assistant CG Director",
+      "categories": [
+        "director",
+        "production",
+        "assistant"
+      ]
+    },
+    "182": {
+      "id": 182,
+      "cn": "制作制片人",
+      "en": "Production Producer",
+      "categories": [
+        "producer",
+        "production"
+      ]
+    }
+  }
+}
