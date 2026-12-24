@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+logo/
+pipeline/
+static/data/
+project.inlang/
+src/lib/paraglide/
+.svelte-kit/
+build/
+testplace/
+playwright-report/
+test-results/
+coverage/
