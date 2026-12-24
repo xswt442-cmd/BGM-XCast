@@ -1,0 +1,65 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Runtime Output
+.output/
+.wrangler/
+.dev.vars*
+.svelte-kit/
+build/
+
+# Generated i18n
+src/lib/paraglide/
+project.inlang/cache/
+project.inlang/.meta.json
+project.inlang/README.md
+
+# Offline graph data (stored in GitHub Release data-latest, fetched at build time)
+static/data/
+
+# Python
+pipeline/__pycache__/
+pipeline/tests/__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+!.vscode/extensions.json
+.idea/
+
+# Vite / Vitest / Playwright
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+coverage/
+playwright-report/
+playwright-testreport/
+test-results/
+.playwright-mcp/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# AI agent tool configs (CLAUDE.md and AGENTS.md stay tracked)
+.claude/
+.codex/
+.opencode/
+.mcp.json
+
+# Local scratch
+testplace/

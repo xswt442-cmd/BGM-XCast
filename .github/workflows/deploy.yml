@@ -1,0 +1,44 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-bgm-xcast-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Trigger Cloudflare Workers Build
+    needs: [ci]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: production
+      url: https://bgm-xcast.xswt.fyi
+    steps:
+      - name: Trigger production build for the current main branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Deploy Hooks build the latest commit on main; skip superseded runs.
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "main has advanced. Skipping this superseded build."
+            exit 0
+          fi
+          test -n "${CF_DEPLOY_HOOK:-}" || { echo "::error::Missing repository secret CF_DEPLOY_HOOK"; exit 1; }
+          curl --fail --silent --show-error --max-time 60 -X POST "$CF_DEPLOY_HOOK" |
+            jq -er 'select(.success) | .result.build_uuid // empty'
