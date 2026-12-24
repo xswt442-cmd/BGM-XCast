@@ -41,7 +41,7 @@ LEAD_ROLE_TYPE = 1   # 主角
 def parse_infobox_gender(infobox: str) -> str:
     if not infobox:
         return ""
-    m = RE_GENDER.search(infobox)
+    m = RE_GENDER.search(infobox.replace("\r\n", "\n"))
     if not m:
         return ""
     raw = m.group(1).strip()
@@ -55,7 +55,7 @@ def parse_infobox_gender(infobox: str) -> str:
 def parse_infobox_cn_name(infobox: str) -> str:
     if not infobox:
         return ""
-    m = RE_CN_NAME.search(infobox)
+    m = RE_CN_NAME.search(infobox.replace("\r\n", "\n"))
     if not m:
         return ""
     return m.group(1).strip()
@@ -301,17 +301,17 @@ def make_fixture_zip() -> bytes:
     ]
     persons = [
         {"id": 4765, "type": 1, "name": "花澤香菜", "career": ["seiyu", "artist"], "infobox": "{{Infobox\n|简体中文名= 花泽香菜\n|性别= 女\n|生日= 1989年2月25日\n}}"},
-        {"id": 4232, "type": 1, "name": "神谷浩史", "career": ["seiyu"], "infobox": "{{Infobox\n|简体中文名= 神谷浩史\n|性别= 男\n|生日= 1975年1月28日\n}}"},
+        {"id": 3818, "type": 1, "name": "福山潤", "career": ["seiyu"], "infobox": "{{Infobox\n|简体中文名= 福山润\n|性别= 男\n|生日= 1978年11月26日\n}}"},
         {"id": 30858, "type": 1, "name": "長谷川育美", "career": ["seiyu"], "infobox": "{{Infobox\n|简体中文名= 长谷川育美\n|性别= 女\n|生日= 5月31日\n}}"},
-        {"id": 1001, "type": 1, "name": "谷口悟朗", "career": ["director"], "infobox": "{{Infobox\n|简体中文名= 谷口悟朗\n|性别= 男\n}}"},
-        {"id": 1002, "type": 1, "name": "大河内一楼", "career": ["writer"], "infobox": "{{Infobox\n|简体中文名= 大河内一楼\n|性别=\n|生日= 1968年3月28日\n}}"},
-        {"id": 1003, "type": 1, "name": "渡辺信一郎", "career": ["director"], "infobox": "{{Infobox\n|简体中文名= 渡边信一郎\n|性别= 男\n}}"},
-        {"id": 2001, "type": 2, "name": "サンライズ", "career": ["producer"], "infobox": "{{Infobox\n|简体中文名= 日升\n}}"},
-        {"id": 2002, "type": 2, "name": "CloverWorks", "career": ["producer"], "infobox": "{{Infobox\n|简体中文名= CloverWorks\n}}"},
-        {"id": 2003, "type": 2, "name": "Production I.G", "career": ["producer"], "infobox": "{{Infobox\n|简体中文名= Production I.G\n}}"},
+        {"id": 185, "type": 1, "name": "谷口悟朗", "career": ["director"], "infobox": "{{Infobox\n|简体中文名= 谷口悟朗\n|性别= 男\n}}"},
+        {"id": 389, "type": 1, "name": "大河内一楼", "career": ["writer"], "infobox": "{{Infobox\n|简体中文名= 大河内一楼\n|性别=\n|生日= 1968年3月28日\n}}"},
+        {"id": 100, "type": 1, "name": "渡辺信一郎", "career": ["director"], "infobox": "{{Infobox\n|简体中文名= 渡边信一郎\n|性别= 男\n}}"},
+        {"id": 189, "type": 2, "name": "サンライズ", "career": ["producer"], "infobox": "{{Infobox\n|简体中文名= 日升\n}}"},
+        {"id": 32356, "type": 2, "name": "CloverWorks", "career": ["producer"], "infobox": "{{Infobox\n|简体中文名= CloverWorks\n}}"},
+        {"id": 1286, "type": 2, "name": "Production I.G", "career": ["producer"], "infobox": "{{Infobox\n|简体中文名= Production I.G\n}}"},
     ]
     characters = [
-        {"id": 1, "name": "ルルーシュ"},
+        {"id": 1, "name": "ルルーシュ・ランペルージ"},
         {"id": 2, "name": "C.C."},
         {"id": 3, "name": "モブ騎士"},
         {"id": 4, "name": "スパイク"},
@@ -330,10 +330,10 @@ def make_fixture_zip() -> bytes:
         {"subject_id": 328609, "character_id": 3, "type": 4},
     ]
     person_characters = [
-        {"subject_id": 8, "person_id": 4232, "character_id": 1},
+        {"subject_id": 8, "person_id": 3818, "character_id": 1},
         {"subject_id": 8, "person_id": 4765, "character_id": 2},
         {"subject_id": 8, "person_id": 4765, "character_id": 3},
-        {"subject_id": 253, "person_id": 4232, "character_id": 4},
+        {"subject_id": 253, "person_id": 3818, "character_id": 4},
         {"subject_id": 18635, "person_id": 4765, "character_id": 5},
         {"subject_id": 18635, "person_id": 30858, "character_id": 7},
         {"subject_id": 328609, "person_id": 30858, "character_id": 6},
@@ -341,17 +341,17 @@ def make_fixture_zip() -> bytes:
         {"subject_id": 8, "person_id": 4765, "character_id": 99999},  # orphan dropped
     ]
     subject_persons = [
-        {"subject_id": 8, "person_id": 1001, "position": 2},
-        {"subject_id": 8, "person_id": 1001, "position": 4},
-        {"subject_id": 8, "person_id": 1002, "position": 10},
-        {"subject_id": 8, "person_id": 2001, "position": 67},
-        {"subject_id": 8, "person_id": 2001, "position": 42},
-        {"subject_id": 253, "person_id": 1003, "position": 2},
-        {"subject_id": 253, "person_id": 2001, "position": 67},
-        {"subject_id": 18635, "person_id": 1002, "position": 10},
-        {"subject_id": 18635, "person_id": 2003, "position": 67},
-        {"subject_id": 328609, "person_id": 2002, "position": 67},
-        {"subject_id": 8, "person_id": 1001, "position": 4003},  # invalid pos dropped
+        {"subject_id": 8, "person_id": 185, "position": 2},
+        {"subject_id": 8, "person_id": 185, "position": 4},
+        {"subject_id": 8, "person_id": 389, "position": 10},
+        {"subject_id": 8, "person_id": 189, "position": 67},
+        {"subject_id": 8, "person_id": 189, "position": 42},
+        {"subject_id": 253, "person_id": 100, "position": 2},
+        {"subject_id": 253, "person_id": 189, "position": 67},
+        {"subject_id": 18635, "person_id": 389, "position": 10},
+        {"subject_id": 18635, "person_id": 1286, "position": 67},
+        {"subject_id": 328609, "person_id": 32356, "position": 67},
+        {"subject_id": 8, "person_id": 185, "position": 4003},  # invalid pos dropped
     ]
 
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:

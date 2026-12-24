@@ -19,6 +19,11 @@ class TestBuildGraph(unittest.TestCase):
         self.assertEqual(build_graph.parse_infobox_gender(ib), "")
         self.assertEqual(build_graph.parse_infobox_cn_name(ib), "大河内一楼")
 
+    def test_parse_infobox_handles_crlf_line_endings(self):
+        ib = "{{Infobox\r\n|简体中文名= 花泽香菜\r\n|性别= 女\r\n|生日= 1989年2月25日\r\n}}"
+        self.assertEqual(build_graph.parse_infobox_gender(ib), "f")
+        self.assertEqual(build_graph.parse_infobox_cn_name(ib), "花泽香菜")
+
     def test_parse_infobox_gender_normalizes_values(self):
         self.assertEqual(build_graph.parse_infobox_gender("|性别= 女\n"), "f")
         self.assertEqual(build_graph.parse_infobox_gender("|性别= 女性\n"), "f")
@@ -40,12 +45,12 @@ class TestBuildGraph(unittest.TestCase):
         # CV 4765: works {8, 18635}, chars {2, 5, 3(minor)}, leads {2, 5}
         den_4765 = core["cvDen"]["4765"]
         self.assertEqual(den_4765, [2, 2, 2, 2, 2, 3, 3])
-        self.assertEqual(core["cvDen"]["4232"], [2, 2, 2, 2, 2, 2, 2])
+        self.assertEqual(core["cvDen"]["3818"], [2, 2, 2, 2, 2, 2, 2])
         # CV 30858: subject 18635 char 7 (rt=2), subject 328609 char 6 (rt=1) & char 3 (rt=4)
         self.assertEqual(core["cvDen"]["30858"], [2, 2, 2, 1, 2, 3, 3])
 
-        # Person 1002 had blank gender followed by |生日=, must be ""
-        self.assertEqual(core["persons"]["1002"][3], "")
+        # Person 389 had blank gender followed by |生日=, must be ""
+        self.assertEqual(core["persons"]["389"][3], "")
 
         # Invalid position 4003 dropped from subject 8
         edges_8 = staff["staffEdges"]["8"]
@@ -54,7 +59,7 @@ class TestBuildGraph(unittest.TestCase):
         self.assertIn(67, pos_list_8)
 
         # Character dictionary populated
-        self.assertEqual(chars["characters"]["1"], "ルルーシュ")
+        self.assertEqual(chars["characters"]["1"], "ルルーシュ・ランペルージ")
         self.assertNotIn("99999", chars["characters"])
 
 
