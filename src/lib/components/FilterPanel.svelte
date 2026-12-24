@@ -4,10 +4,10 @@
 	import { appState } from '$lib/states/app.svelte';
 	import { localeState } from '$lib/states/locale.svelte';
 	import { buildCsv, buildJson, triggerDownload } from '$lib/utils/export';
+	import Popover from './Popover.svelte';
 
 	let { onExportPng }: { onExportPng: () => void } = $props();
 
-	let pickerOpen = $state(false);
 	let posSearch = $state('');
 
 	const tabs: { key: TabKey; label: () => string; icon: string }[] = [
@@ -45,6 +45,8 @@
 		{ key: 'studioCore', label: () => m.preset_studioCore() },
 		{ key: 'studioExtended', label: () => m.preset_studioExtended() },
 	];
+
+	const topNOpts = [50, 100, 200, 0];
 
 	const activePositions = $derived(
 		appState.filters.tab === 'studio' ? appState.filters.studioPositionIds : appState.filters.positionIds,
@@ -167,67 +169,128 @@
 			{#if appState.result}
 				<button
 					type="button"
-					class="chip flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs cursor-pointer"
+					class="chip flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs cursor-pointer"
 					onclick={handleCopyLink}
 					title={m.copy_link()}
+					aria-label={m.copy_link()}
 				>
 					<span class="icon-[lucide--link] h-3.5 w-3.5"></span>
 				</button>
-				<button
-					type="button"
-					data-testid="export-csv"
-					class="chip flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs cursor-pointer"
-					onclick={handleCsv}
-				>
-					<span class="icon-[lucide--download] h-3.5 w-3.5"></span>
-					<span class="hidden sm:inline">CSV</span>
-				</button>
-				<button
-					type="button"
-					data-testid="export-json"
-					class="chip flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs cursor-pointer"
-					onclick={handleJson}
-				>
-					<span class="icon-[lucide--file-json] h-3.5 w-3.5"></span>
-					<span class="hidden sm:inline">JSON</span>
-				</button>
-				<button
-					type="button"
-					class="chip flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs cursor-pointer"
-					onclick={onExportPng}
-				>
-					<span class="icon-[lucide--image] h-3.5 w-3.5"></span>
-					<span class="hidden sm:inline">PNG</span>
-				</button>
+
+				<Popover align="right" widthClass="w-64">
+					{#snippet trigger({ toggle, open })}
+						<button
+							type="button"
+							data-testid="export-trigger"
+							class="chip flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium cursor-pointer {open
+								? 'chip-active'
+								: ''}"
+							onclick={toggle}
+						>
+							<span class="icon-[lucide--download] h-3.5 w-3.5"></span>
+							<span>{m.export_menu()}</span>
+							<span class="icon-[lucide--chevron-down] h-3 w-3 opacity-60"></span>
+						</button>
+					{/snippet}
+					{#snippet content({ close })}
+						<div class="space-y-0.5 p-1">
+							<button
+								type="button"
+								data-testid="export-csv"
+								class="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer hover:bg-[var(--surface-subtle)]"
+								onclick={() => {
+									handleCsv();
+									close();
+								}}
+							>
+								<span class="icon-[lucide--file-spreadsheet] mt-0.5 h-4 w-4 shrink-0" style="color: var(--cyan);"
+								></span>
+								<div>
+									<div class="text-xs font-semibold">{m.export_csv()}</div>
+									<div class="text-[11px]" style="color: var(--fg-muted);">{m.export_csv_desc()}</div>
+								</div>
+							</button>
+							<button
+								type="button"
+								data-testid="export-json"
+								class="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer hover:bg-[var(--surface-subtle)]"
+								onclick={() => {
+									handleJson();
+									close();
+								}}
+							>
+								<span class="icon-[lucide--file-json] mt-0.5 h-4 w-4 shrink-0" style="color: var(--brand);"></span>
+								<div>
+									<div class="text-xs font-semibold">{m.export_json()}</div>
+									<div class="text-[11px]" style="color: var(--fg-muted);">{m.export_json_desc()}</div>
+								</div>
+							</button>
+							<button
+								type="button"
+								data-testid="export-png"
+								class="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition cursor-pointer hover:bg-[var(--surface-subtle)]"
+								onclick={() => {
+									onExportPng();
+									close();
+								}}
+							>
+								<span class="icon-[lucide--image] mt-0.5 h-4 w-4 shrink-0" style="color: var(--fg-muted);"></span>
+								<div>
+									<div class="text-xs font-semibold">{m.export_png()}</div>
+									<div class="text-[11px]" style="color: var(--fg-muted);">{m.export_png_desc()}</div>
+								</div>
+							</button>
+						</div>
+					{/snippet}
+				</Popover>
 			{/if}
 		</div>
 	</div>
 
 	<!-- Dimension-specific controls -->
 	{#if appState.filters.tab === 'cv'}
-		<div class="flex flex-wrap items-center gap-3 text-xs">
-			<label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-				<input
-					type="checkbox"
-					data-testid="toggle-exclude-minor"
-					bind:checked={appState.filters.excludeMinor}
-					onchange={() => void appState.recompute()}
-					class="rounded border-[var(--border)] text-[var(--brand)] focus:ring-[var(--brand)]"
-				/>
+		<div class="flex flex-wrap items-center gap-2 text-xs">
+			<button
+				type="button"
+				role="switch"
+				aria-checked={appState.filters.excludeMinor}
+				data-testid="toggle-exclude-minor"
+				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer {appState.filters
+					.excludeMinor
+					? 'chip-active'
+					: ''}"
+				onclick={() => {
+					appState.filters.excludeMinor = !appState.filters.excludeMinor;
+					void appState.recompute();
+				}}
+			>
+				<span
+					class="{appState.filters.excludeMinor
+						? 'icon-[lucide--check-circle-2]'
+						: 'icon-[lucide--circle]'} h-3.5 w-3.5"
+				></span>
 				<span>{m.filter_exclude_minor()}</span>
-			</label>
+			</button>
 
-			<label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-				<input
-					type="checkbox"
-					bind:checked={appState.filters.seiyuOnly}
-					onchange={() => void appState.recompute()}
-					class="rounded border-[var(--border)] text-[var(--brand)] focus:ring-[var(--brand)]"
-				/>
+			<button
+				type="button"
+				role="switch"
+				aria-checked={appState.filters.seiyuOnly}
+				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer {appState.filters.seiyuOnly
+					? 'chip-active'
+					: ''}"
+				onclick={() => {
+					appState.filters.seiyuOnly = !appState.filters.seiyuOnly;
+					void appState.recompute();
+				}}
+			>
+				<span
+					class="{appState.filters.seiyuOnly ? 'icon-[lucide--check-circle-2]' : 'icon-[lucide--circle]'} h-3.5 w-3.5"
+				></span>
 				<span>{m.filter_seiyu_only()}</span>
-			</label>
+			</button>
 
-			<div class="flex flex-wrap items-center gap-1.5">
+			<div class="ml-1 flex flex-wrap items-center gap-1.5">
 				<span style="color: var(--fg-muted);">{m.filter_gender()}:</span>
 				{#each genderOpts as g (g.key)}
 					<button
@@ -243,71 +306,76 @@
 			</div>
 		</div>
 	{:else}
-		<div class="space-y-2 text-xs">
-			<div class="flex flex-wrap items-center gap-1.5">
-				<span style="color: var(--fg-muted);">{m.preset_label()}:</span>
-				{#each appState.filters.tab === 'studio' ? studioPresets : staffPresets as preset (preset.key)}
-					<button
-						type="button"
-						class="chip rounded-full px-2.5 py-1 cursor-pointer {isPresetActive(
-							appState.positions?.presets[preset.key] ?? [],
-						)
-							? 'chip-cyan-active'
-							: ''}"
-						onclick={() => applyPreset(preset.key)}
-					>
-						{preset.label()}
-					</button>
-				{/each}
+		<div class="flex flex-wrap items-center gap-1.5 text-xs">
+			<span style="color: var(--fg-muted);">{m.preset_label()}:</span>
+			{#each appState.filters.tab === 'studio' ? studioPresets : staffPresets as preset (preset.key)}
 				<button
 					type="button"
-					class="chip rounded-full px-2.5 py-1 cursor-pointer {activePositions.length === 0 ? 'chip-cyan-active' : ''}"
-					onclick={() => appState.setPositionIds([], appState.filters.tab === 'studio' ? 'studio' : 'staff')}
+					class="chip rounded-full px-2.5 py-1 cursor-pointer {isPresetActive(
+						appState.positions?.presets[preset.key] ?? [],
+					)
+						? 'chip-cyan-active'
+						: ''}"
+					onclick={() => applyPreset(preset.key)}
 				>
-					{m.preset_all()}
+					{preset.label()}
 				</button>
-				<button
-					type="button"
-					class="chip flex items-center gap-1 rounded-full px-2.5 py-1 cursor-pointer"
-					onclick={() => (pickerOpen = !pickerOpen)}
-				>
-					<span class="icon-[lucide--list-filter] h-3.5 w-3.5"></span>
-					<span>{m.position_picker({ count: activePositions.length })}</span>
-				</button>
-			</div>
+			{/each}
+			<button
+				type="button"
+				class="chip rounded-full px-2.5 py-1 cursor-pointer {activePositions.length === 0 ? 'chip-cyan-active' : ''}"
+				onclick={() => appState.setPositionIds([], appState.filters.tab === 'studio' ? 'studio' : 'staff')}
+			>
+				{m.preset_all()}
+			</button>
 
-			{#if pickerOpen && appState.positions}
-				<div class="rounded-lg border p-3" style="background: var(--surface-subtle); border-color: var(--border);">
-					<div class="mb-2 flex items-center gap-2">
-						<input
-							type="text"
-							bind:value={posSearch}
-							placeholder={m.position_search()}
-							class="flex-1 rounded-md border px-2.5 py-1 text-xs outline-none focus:border-[var(--brand)]"
-							style="background: var(--surface); border-color: var(--border); color: var(--fg);"
-						/>
+			{#if appState.positions}
+				<Popover align="left" widthClass="w-[340px]">
+					{#snippet trigger({ toggle, open })}
 						<button
 							type="button"
-							class="chip rounded-md px-2.5 py-1 text-xs cursor-pointer"
-							onclick={() => appState.setPositionIds([], appState.filters.tab === 'studio' ? 'studio' : 'staff')}
+							class="chip flex items-center gap-1 rounded-full px-2.5 py-1 cursor-pointer {open ? 'chip-active' : ''}"
+							onclick={toggle}
 						>
-							{m.position_clear()}
+							<span class="icon-[lucide--list-filter] h-3.5 w-3.5"></span>
+							<span>{m.position_picker({ count: activePositions.length })}</span>
+							<span class="icon-[lucide--chevron-down] h-3 w-3 opacity-60"></span>
 						</button>
-					</div>
-					<div class="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
-						{#each filteredPositions as pos (pos.id)}
-							<button
-								type="button"
-								class="chip rounded-md px-2 py-0.5 text-[11px] cursor-pointer {activePositions.includes(pos.id)
-									? 'chip-active'
-									: ''}"
-								onclick={() => togglePos(pos.id)}
-							>
-								{localeState.current === 'en' && pos.en ? pos.en : pos.cn || pos.en}
-							</button>
-						{/each}
-					</div>
-				</div>
+					{/snippet}
+					{#snippet content()}
+						<div class="space-y-2 p-2">
+							<div class="flex items-center gap-2">
+								<input
+									type="text"
+									bind:value={posSearch}
+									placeholder={m.position_search()}
+									class="flex-1 rounded-md border px-2.5 py-1 text-xs outline-none focus:border-[var(--brand)]"
+									style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
+								/>
+								<button
+									type="button"
+									class="chip rounded-md px-2.5 py-1 text-xs cursor-pointer"
+									onclick={() => appState.setPositionIds([], appState.filters.tab === 'studio' ? 'studio' : 'staff')}
+								>
+									{m.position_clear()}
+								</button>
+							</div>
+							<div class="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
+								{#each filteredPositions as pos (pos.id)}
+									<button
+										type="button"
+										class="chip rounded-md px-2 py-0.5 text-[11px] cursor-pointer {activePositions.includes(pos.id)
+											? 'chip-active'
+											: ''}"
+										onclick={() => togglePos(pos.id)}
+									>
+										{localeState.current === 'en' && pos.en ? pos.en : pos.cn || pos.en}
+									</button>
+								{/each}
+							</div>
+						</div>
+					{/snippet}
+				</Popover>
 			{/if}
 		</div>
 	{/if}
@@ -363,20 +431,47 @@
 			/>
 		</div>
 
-		<label class="inline-flex items-center gap-1.5">
+		<div class="inline-flex items-center gap-1.5">
 			<span style="color: var(--fg-muted);">{m.filter_top()}</span>
-			<select
-				bind:value={appState.filters.topN}
-				onchange={() => void appState.recompute()}
-				class="rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)]"
-				style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
-			>
-				<option value={50}>50</option>
-				<option value={100}>100</option>
-				<option value={200}>200</option>
-				<option value={0}>{m.filter_top_all()}</option>
-			</select>
-		</label>
+			<Popover align="left" widthClass="w-28">
+				{#snippet trigger({ toggle })}
+					<button
+						type="button"
+						data-testid="topn-trigger"
+						class="chip num inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs cursor-pointer"
+						style="border-color: var(--border);"
+						onclick={toggle}
+					>
+						<span>{appState.filters.topN === 0 ? m.filter_top_all() : appState.filters.topN}</span>
+						<span class="icon-[lucide--chevron-down] h-3 w-3 opacity-60"></span>
+					</button>
+				{/snippet}
+				{#snippet content({ close })}
+					<div class="space-y-0.5">
+						{#each topNOpts as n (n)}
+							<button
+								type="button"
+								class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs num cursor-pointer hover:bg-[var(--surface-subtle)]"
+								style="color: {appState.filters.topN === n ? 'var(--brand)' : 'var(--fg)'}; font-weight: {appState
+									.filters.topN === n
+									? '600'
+									: '400'};"
+								onclick={() => {
+									appState.filters.topN = n;
+									void appState.recompute();
+									close();
+								}}
+							>
+								<span>{n === 0 ? m.filter_top_all() : n}</span>
+								{#if appState.filters.topN === n}
+									<span class="icon-[lucide--check] h-3 w-3"></span>
+								{/if}
+							</button>
+						{/each}
+					</div>
+				{/snippet}
+			</Popover>
+		</div>
 
 		<label class="inline-flex flex-1 min-w-[160px] items-center gap-1.5">
 			<span class="sr-only">{m.filter_search()}</span>

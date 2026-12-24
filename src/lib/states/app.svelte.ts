@@ -1,4 +1,10 @@
-import { BgmApiError, fetchMissingSubjectsPatch, fetchUserCollections, fetchUserProfile } from '$lib/api/bgmClient';
+import {
+	BgmApiError,
+	fetchMissingSubjectsPatch,
+	fetchSubjectsLivePatch,
+	fetchUserCollections,
+	fetchUserProfile,
+} from '$lib/api/bgmClient';
 import {
 	clearGraphCache,
 	fetchManifest,
@@ -28,6 +34,14 @@ import * as m from '$lib/paraglide/messages';
 
 const DEFAULT_STAFF_PRESET = [2, 74, 10, 3, 4, 5, 8, 7, 6, 14, 15, 11, 1];
 const DEFAULT_STUDIO_PRESET = [67];
+const FETCH_MODE_KEY = 'bgmxcast-fetch-mode';
+
+export type FetchMode = 'cached' | 'live';
+
+function readInitialFetchMode(): FetchMode {
+	if (typeof localStorage === 'undefined') return 'cached';
+	return localStorage.getItem(FETCH_MODE_KEY) === 'live' ? 'live' : 'cached';
+}
 
 function createAppState() {
 	const worker = new EngineClient();
@@ -62,6 +76,9 @@ function createAppState() {
 	});
 
 	let loading = $state(false);
+	let fetchMode = $state<FetchMode>(readInitialFetchMode());
+	let liveProgress = $state<{ done: number; total: number; cacheHits: number } | null>(null);
+	let liveAbort: AbortController | null = null;
 	let statusText = $state('');
 	let errorText = $state('');
 	let result = $state<RankingResult | null>(null);
@@ -69,7 +86,6 @@ function createAppState() {
 	let drawerOpen = $state(false);
 	let drawerLoading = $state(false);
 	let drawerData = $state<DrilldownResult | null>(null);
-	let settingsOpen = $state(false);
 	let cacheInfo = $state<{ version: string | null; parts: string[]; savedAt: number | null }>({
 		version: null,
 		parts: [],
@@ -79,6 +95,18 @@ function createAppState() {
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let computeSeq = 0;
+
+	function setFetchMode(mode: FetchMode) {
+		fetchMode = mode;
+		filters.preferPatch = mode === 'live';
+		if (typeof localStorage !== 'undefined') {
+			localStorage.setItem(FETCH_MODE_KEY, mode);
+		}
+	}
+
+	function cancelLiveFetch() {
+		liveAbort?.abort();
+	}
 
 	function showToast(text: string) {
 		toast = text;
@@ -193,20 +221,42 @@ function createAppState() {
 			collections = colls;
 			await worker.setCollections(colls);
 
-			// Patch newly released anime missing from weekly archive snapshot
-			const missing = colls.filter((c) => !core.subjects[String(c.subjectId)]);
-			if (missing.length > 0 && missing.length <= 50) {
-				const posNameToId = new Map<string, number>();
-				for (const [idStr, meta] of Object.entries(core.positions.positions)) {
-					if (meta.cn) posNameToId.set(meta.cn, Number(idStr));
-				}
-				statusText = m.status_patching({ done: 0, total: missing.length });
-				const patches = await fetchMissingSubjectsPatch(missing, posNameToId, tokenState.token, (done, total) => {
-					statusText = m.status_patching({ done, total });
+			const posNameToId = new Map<string, number>();
+			for (const [idStr, meta] of Object.entries(core.positions.positions)) {
+				if (meta.cn) posNameToId.set(meta.cn, Number(idStr));
+			}
+
+			if (fetchMode === 'live') {
+				filters.preferPatch = true;
+				liveAbort = new AbortController();
+				const allowed = new Set(filters.collectionTypes);
+				const targets = colls.filter((c) => allowed.has(c.type));
+				liveProgress = { done: 0, total: targets.length, cacheHits: 0 };
+				statusText = m.status_live_fetching({ done: 0, total: targets.length, hits: 0 });
+				const patches = await fetchSubjectsLivePatch(targets, posNameToId, tokenState.token, {
+					concurrency: 4,
+					signal: liveAbort.signal,
+					onProgress: (done, total, cacheHits) => {
+						liveProgress = { done, total, cacheHits };
+						statusText = m.status_live_fetching({ done, total, hits: cacheHits });
+					},
 				});
+				liveAbort = null;
+				liveProgress = null;
 				await worker.setPatches(patches);
 			} else {
-				await worker.setPatches({});
+				filters.preferPatch = false;
+				// Patch newly released anime missing from weekly archive snapshot
+				const missing = colls.filter((c) => !core.subjects[String(c.subjectId)]);
+				if (missing.length > 0 && missing.length <= 50) {
+					statusText = m.status_patching({ done: 0, total: missing.length });
+					const patches = await fetchMissingSubjectsPatch(missing, posNameToId, tokenState.token, (done, total) => {
+						statusText = m.status_patching({ done, total });
+					});
+					await worker.setPatches(patches);
+				} else {
+					await worker.setPatches({});
+				}
 			}
 
 			statusText = m.status_computing();
@@ -227,6 +277,8 @@ function createAppState() {
 			}
 		} finally {
 			loading = false;
+			liveAbort = null;
+			liveProgress = null;
 			statusText = '';
 		}
 	}
@@ -374,6 +426,12 @@ function createAppState() {
 		get loading() {
 			return loading;
 		},
+		get fetchMode() {
+			return fetchMode;
+		},
+		get liveProgress() {
+			return liveProgress;
+		},
 		get statusText() {
 			return statusText;
 		},
@@ -392,13 +450,6 @@ function createAppState() {
 		get drawerData() {
 			return drawerData;
 		},
-		get settingsOpen() {
-			return settingsOpen;
-		},
-		set settingsOpen(v: boolean) {
-			settingsOpen = v;
-			if (v) void refreshCacheInfo();
-		},
 		get cacheInfo() {
 			return cacheInfo;
 		},
@@ -406,6 +457,9 @@ function createAppState() {
 			return toast;
 		},
 		showToast,
+		setFetchMode,
+		cancelLiveFetch,
+		refreshCacheInfo,
 		queryUser,
 		recompute,
 		setTab,

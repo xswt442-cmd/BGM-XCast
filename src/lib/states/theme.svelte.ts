@@ -1,12 +1,13 @@
 const KEY = 'bgmxcast-theme';
 
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'sun' | 'dark' | 'sky';
 
 function readInitial(): ThemeMode {
-	if (typeof window === 'undefined') return 'light';
+	if (typeof window === 'undefined') return 'sun';
 	const saved = localStorage.getItem(KEY);
-	if (saved === 'light' || saved === 'dark') return saved;
-	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+	if (saved === 'light') return 'sun';
+	if (saved === 'sun' || saved === 'dark' || saved === 'sky') return saved;
+	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'sun';
 }
 
 function createThemeState() {
@@ -15,8 +16,8 @@ function createThemeState() {
 	function apply(next: ThemeMode) {
 		mode = next;
 		if (typeof document !== 'undefined') {
-			document.documentElement.classList.remove('light', 'dark');
-			document.documentElement.classList.add(next);
+			document.documentElement.classList.remove('theme-sun', 'theme-dark', 'theme-sky', 'light', 'dark');
+			document.documentElement.classList.add(`theme-${next}`);
 		}
 		if (typeof localStorage !== 'undefined') {
 			localStorage.setItem(KEY, next);
@@ -27,10 +28,12 @@ function createThemeState() {
 		get mode() {
 			return mode;
 		},
-		toggle() {
-			apply(mode === 'dark' ? 'light' : 'dark');
-		},
 		set: apply,
+		cycle() {
+			const order: ThemeMode[] = ['sun', 'dark', 'sky'];
+			const next = order[(order.indexOf(mode) + 1) % order.length];
+			apply(next);
+		},
 	};
 }
 

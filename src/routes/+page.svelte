@@ -10,7 +10,6 @@
 	import RankTable from '$lib/components/RankTable.svelte';
 	import CardGrid from '$lib/components/CardGrid.svelte';
 	import DetailDrawer from '$lib/components/DetailDrawer.svelte';
-	import SettingsModal from '$lib/components/SettingsModal.svelte';
 
 	let exportEl = $state<HTMLDivElement | null>(null);
 
@@ -87,7 +86,6 @@
 	</footer>
 
 	<DetailDrawer />
-	<SettingsModal />
 
 	{#if appState.toast}
 		<div

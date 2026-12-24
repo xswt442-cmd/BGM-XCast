@@ -8,10 +8,11 @@
 				try {
 					var root = document.documentElement;
 					var theme = localStorage.getItem('bgmxcast-theme');
-					if (theme !== 'dark' && theme !== 'light') {
-						theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+					if (theme === 'light') theme = 'sun';
+					if (theme !== 'sun' && theme !== 'dark' && theme !== 'sky') {
+						theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'sun';
 					}
-					root.classList.add(theme === 'dark' ? 'dark' : 'light');
+					root.classList.add('theme-' + theme);
 					var locale = localStorage.getItem('bgmxcast-locale');
 					root.lang = locale === 'en' ? 'en' : 'zh';
 				} catch (e) {
@@ -29,6 +30,7 @@
 		<link rel="canonical" href="https://bgm-xcast.xswt.fyi/" />
 		<link rel="icon" href="/favicon.ico" sizes="48x48" />
 		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+		<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<link rel="manifest" href="/site.webmanifest" />
 		%sveltekit.head%

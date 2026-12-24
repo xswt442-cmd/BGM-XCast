@@ -2,7 +2,7 @@
 @plugin "@tailwindcss/forms";
 @plugin "@iconify/tailwind4";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.theme-dark *));
 
 @font-face {
 	font-family: 'Fusion Pixel 12px';
@@ -29,34 +29,55 @@
 }
 
 :root,
-.light {
-	--bg: #f6f7fb;
-	--surface: #ffffff;
-	--surface-subtle: #f1f3f9;
-	--fg: #181a24;
-	--fg-muted: #5b6275;
-	--border: #dfe3ee;
+.theme-sun {
+	--bg: #f9f5ec;
+	--surface: #fffdf8;
+	--surface-subtle: #f1ece1;
+	--popover: #fffdf8;
+	--fg: #24293d;
+	--fg-muted: #646b82;
+	--border: #ddd5c6;
 	--brand: #ff2e93;
-	--brand-soft: rgba(255, 46, 147, 0.1);
+	--brand-soft: rgba(255, 46, 147, 0.11);
 	--cyan: #0ea5e9;
-	--cyan-soft: rgba(56, 189, 248, 0.14);
+	--cyan-soft: rgba(14, 165, 233, 0.14);
 	--positive: #16a34a;
 	--negative: #dc2626;
+	--shadow-popover: 0 12px 32px rgba(36, 41, 61, 0.12), 0 2px 6px rgba(36, 41, 61, 0.06);
 }
 
-.dark {
-	--bg: #0f1117;
-	--surface: #171a23;
-	--surface-subtle: #1f2330;
-	--fg: #eef1f7;
-	--fg-muted: #98a1b5;
-	--border: #2b3142;
+.theme-dark {
+	--bg: #121520;
+	--surface: #191d2b;
+	--surface-subtle: #222738;
+	--popover: #1e2333;
+	--fg: #eceef5;
+	--fg-muted: #98a1b8;
+	--border: #2e354a;
 	--brand: #ff2e93;
-	--brand-soft: rgba(255, 46, 147, 0.16);
+	--brand-soft: rgba(255, 46, 147, 0.17);
 	--cyan: #38bdf8;
-	--cyan-soft: rgba(56, 189, 248, 0.15);
+	--cyan-soft: rgba(56, 189, 248, 0.16);
 	--positive: #4ade80;
 	--negative: #f87171;
+	--shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+.theme-sky {
+	--bg: #f2f7fd;
+	--surface: #ffffff;
+	--surface-subtle: #e7f0fb;
+	--popover: #ffffff;
+	--fg: #20304d;
+	--fg-muted: #5a6d8c;
+	--border: #cfdcf0;
+	--brand: #ff2e93;
+	--brand-soft: rgba(255, 46, 147, 0.1);
+	--cyan: #0284c7;
+	--cyan-soft: rgba(2, 132, 199, 0.14);
+	--positive: #15803d;
+	--negative: #dc2626;
+	--shadow-popover: 0 12px 32px rgba(32, 48, 77, 0.12), 0 2px 6px rgba(32, 48, 77, 0.06);
 }
 
 @layer base {
