@@ -131,4 +131,11 @@ test('supports 3-scheme themes, anchored settings popover, split mode menu, and 
 
 	await page.getByTestId('locale-toggle').click();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	await expect(page.getByTestId('search-submit')).toContainText('Explore');
+	await expect(page.getByTestId('tab-cv')).toContainText('Voice Cast');
+
+	await page.getByTestId('locale-toggle').click();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
+	await expect(page.getByTestId('search-submit')).toContainText('查询');
+	await expect(page.getByTestId('tab-cv')).toContainText('CV 声优');
 });

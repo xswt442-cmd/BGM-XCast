@@ -1,45 +1,41 @@
-import { getLocale, setLocale } from '$lib/paraglide/runtime';
+import { baseLocale, isLocale, overwriteGetLocale } from '$lib/paraglide/runtime';
 
 const KEY = 'bgmxcast-locale';
 export type AppLocale = 'zh' | 'en';
 
 function readInitial(): AppLocale {
-	if (typeof window === 'undefined') return 'zh';
+	if (typeof localStorage === 'undefined') return baseLocale;
 	const saved = localStorage.getItem(KEY);
-	if (saved === 'en' || saved === 'zh') return saved;
-	const cur = getLocale();
-	return cur === 'en' ? 'en' : 'zh';
+	if (saved && isLocale(saved)) return saved;
+	return baseLocale;
 }
 
-function createLocaleState() {
-	const initial = readInitial();
-	let locale = $state<AppLocale>(initial);
+const initial = readInitial();
+let locale = $state<AppLocale>(initial);
 
-	function apply(next: AppLocale) {
-		locale = next;
-		setLocale(next, { reload: false });
-		if (typeof document !== 'undefined') {
-			document.documentElement.lang = next;
-		}
-		if (typeof localStorage !== 'undefined') {
-			localStorage.setItem(KEY, next);
-		}
-	}
+// Route all m.*() message calls through Svelte 5 $state so switching updates instantly without reload.
+overwriteGetLocale(() => locale);
 
-	if (typeof window !== 'undefined') {
-		setLocale(initial, { reload: false });
-		document.documentElement.lang = initial;
-	}
-
-	return {
-		get current() {
-			return locale;
-		},
-		toggle() {
-			apply(locale === 'zh' ? 'en' : 'zh');
-		},
-		set: apply,
-	};
+if (typeof document !== 'undefined') {
+	document.documentElement.lang = initial;
 }
 
-export const localeState = createLocaleState();
+function apply(next: AppLocale) {
+	locale = next;
+	if (typeof document !== 'undefined') {
+		document.documentElement.lang = next;
+	}
+	if (typeof localStorage !== 'undefined') {
+		localStorage.setItem(KEY, next);
+	}
+}
+
+export const localeState = {
+	get current() {
+		return locale;
+	},
+	toggle() {
+		apply(locale === 'zh' ? 'en' : 'zh');
+	},
+	set: apply,
+};
