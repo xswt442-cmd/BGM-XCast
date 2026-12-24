@@ -1,0 +1,77 @@
+name: Sync Bangumi Archive Data
+
+on:
+  schedule:
+    # Weekly Wednesday 06:30 GMT+8 (Bangumi publishes around Wednesday 05:00 GMT+8)
+    - cron: '30 22 * * 2'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force rebuild even if archive version matches data-latest'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-bangumi-archive
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Sync archive and build gzipped anime graph
+        id: sync
+        env:
+          FORCE_SYNC: ${{ inputs.force || 'false' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          extra_args=()
+          if [[ "$FORCE_SYNC" == "true" ]]; then
+            extra_args+=(--force)
+          fi
+          manifest_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/data-latest/manifest.json"
+          output="$(python pipeline/sync_archive.py --out dist-data --work-dir /tmp/bgm-archive --current-manifest "$manifest_url" "${extra_args[@]}")"
+          echo "$output"
+          if grep -q '^UP_TO_DATE ' <<< "$output"; then
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload assets to rolling data-latest release
+        if: steps.sync.outputs.updated == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view data-latest >/dev/null 2>&1; then
+            gh release create data-latest --title "Bangumi Archive Graph (Latest)" --notes "Automated weekly anime graph snapshot built from bangumi/Archive." --latest=false
+          fi
+          gh release upload data-latest \
+            dist-data/manifest.json \
+            dist-data/anime-core.json.gz \
+            dist-data/anime-staff.json.gz \
+            dist-data/anime-chars.json.gz \
+            --clobber
+      - name: Trigger Cloudflare Workers rebuild if hook is configured
+        if: steps.sync.outputs.updated == 'true'
+        env:
+          CF_DEPLOY_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${CF_DEPLOY_HOOK:-}" ]]; then
+            echo "CF_DEPLOY_HOOK not configured; skipping rebuild trigger."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 -X POST "$CF_DEPLOY_HOOK" |
+            jq -er 'select(.success) | .result.build_uuid // empty'
