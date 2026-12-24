@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script>
+			(function () {
+				try {
+					var root = document.documentElement;
+					var theme = localStorage.getItem('bgmxcast-theme');
+					if (theme !== 'dark' && theme !== 'light') {
+						theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+					}
+					root.classList.add(theme === 'dark' ? 'dark' : 'light');
+					var locale = localStorage.getItem('bgmxcast-locale');
+					root.lang = locale === 'en' ? 'en' : 'zh';
+				} catch (e) {
+					/* ignore */
+				}
+			})();
+		</script>
+		<title>BGM-XCast — Bangumi Cast, Staff & Studio Rankings</title>
+		<meta
+			name="description"
+			content="Explore Bangumi anime voice actor, staff, and studio coverage and rating rankings right in your browser."
+		/>
+		<meta name="application-name" content="BGM-XCast" />
+		<meta name="theme-color" content="#FF2E93" />
+		<link rel="canonical" href="https://bgm-xcast.xswt.fyi/" />
+		<link rel="icon" href="/favicon.ico" sizes="48x48" />
+		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/site.webmanifest" />
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>
