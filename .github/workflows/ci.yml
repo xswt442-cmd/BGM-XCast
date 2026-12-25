@@ -79,7 +79,7 @@ jobs:
         with:
           name: playwright-artifacts-${{ github.run_attempt }}
           path: |
-            playwright-report/
-            test-results/
+            testplace/playwright/report/
+            testplace/playwright/results/
           if-no-files-found: ignore
           retention-days: 14

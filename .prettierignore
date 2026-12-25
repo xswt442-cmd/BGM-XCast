@@ -7,6 +7,4 @@ src/lib/paraglide/
 .svelte-kit/
 build/
 testplace/
-playwright-report/
-test-results/
 coverage/

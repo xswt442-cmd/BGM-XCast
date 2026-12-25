@@ -13,8 +13,6 @@ export default [
 			'testplace/**',
 			'static/data/**',
 			'pipeline/**',
-			'playwright-report/**',
-			'test-results/**',
 			'project.inlang/**',
 			'coverage/**',
 		],
