@@ -121,9 +121,10 @@
 				<button
 					type="button"
 					role="tab"
+					disabled={appState.loading}
 					aria-selected={appState.filters.tab === tab.key}
 					data-testid={`tab-${tab.key}`}
-					class="chip flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm cursor-pointer {appState
+					class="chip flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
 						.filters.tab === tab.key
 						? 'chip-active'
 						: ''}"
@@ -254,10 +255,11 @@
 			<button
 				type="button"
 				role="switch"
+				disabled={appState.loading}
 				aria-checked={appState.filters.excludeMinor}
 				data-testid="toggle-exclude-minor"
-				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer {appState.filters
-					.excludeMinor
+				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
+					.filters.excludeMinor
 					? 'chip-active'
 					: ''}"
 				onclick={() => {
@@ -276,8 +278,10 @@
 			<button
 				type="button"
 				role="switch"
+				disabled={appState.loading}
 				aria-checked={appState.filters.seiyuOnly}
-				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer {appState.filters.seiyuOnly
+				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
+					.filters.seiyuOnly
 					? 'chip-active'
 					: ''}"
 				onclick={() => {
@@ -296,7 +300,9 @@
 				{#each genderOpts as g (g.key)}
 					<button
 						type="button"
-						class="chip rounded-full px-2.5 py-1 cursor-pointer {appState.filters.genderMode === g.key
+						disabled={appState.loading}
+						class="chip rounded-full px-2.5 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
+							.filters.genderMode === g.key
 							? 'chip-cyan-active'
 							: ''}"
 						onclick={() => appState.setGenderMode(g.key)}
@@ -312,7 +318,8 @@
 			{#each appState.filters.tab === 'studio' ? studioPresets : staffPresets as preset (preset.key)}
 				<button
 					type="button"
-					class="chip rounded-full px-2.5 py-1 cursor-pointer {isPresetActive(
+					disabled={appState.loading}
+					class="chip rounded-full px-2.5 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {isPresetActive(
 						appState.positions?.presets[preset.key] ?? [],
 					)
 						? 'chip-cyan-active'
@@ -324,7 +331,11 @@
 			{/each}
 			<button
 				type="button"
-				class="chip rounded-full px-2.5 py-1 cursor-pointer {activePositions.length === 0 ? 'chip-cyan-active' : ''}"
+				disabled={appState.loading}
+				class="chip rounded-full px-2.5 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {activePositions.length ===
+				0
+					? 'chip-cyan-active'
+					: ''}"
 				onclick={() => appState.setPositionIds([], appState.filters.tab === 'studio' ? 'studio' : 'staff')}
 			>
 				{m.preset_all()}
@@ -335,7 +346,10 @@
 					{#snippet trigger({ toggle, open })}
 						<button
 							type="button"
-							class="chip flex items-center gap-1 rounded-full px-2.5 py-1 cursor-pointer {open ? 'chip-active' : ''}"
+							disabled={appState.loading}
+							class="chip flex items-center gap-1 rounded-full px-2.5 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {open
+								? 'chip-active'
+								: ''}"
 							onclick={toggle}
 						>
 							<span class="icon-[lucide--list-filter] h-3.5 w-3.5"></span>
@@ -388,7 +402,10 @@
 			{#each collectionOpts as opt (opt.id)}
 				<button
 					type="button"
-					class="chip rounded-full px-2.5 py-0.5 cursor-pointer {appState.filters.collectionTypes.includes(opt.id)
+					disabled={appState.loading}
+					class="chip rounded-full px-2.5 py-0.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState.filters.collectionTypes.includes(
+						opt.id,
+					)
 						? 'chip-active'
 						: ''}"
 					onclick={() => appState.toggleCollectionType(opt.id)}
@@ -404,9 +421,10 @@
 				type="number"
 				min="1"
 				max="500"
+				disabled={appState.loading}
 				bind:value={appState.filters.minWorks}
 				onchange={() => void appState.recompute()}
-				class="num w-16 rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)]"
+				class="num w-16 rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)] disabled:opacity-50 disabled:cursor-not-allowed"
 				style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
 			/>
 		</label>
@@ -415,19 +433,21 @@
 			<span style="color: var(--fg-muted);">{m.filter_year_range()}</span>
 			<input
 				type="number"
+				disabled={appState.loading}
 				placeholder={m.filter_year_from()}
 				bind:value={appState.filters.yearFrom}
 				onchange={() => void appState.recompute()}
-				class="num w-20 rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)]"
+				class="num w-20 rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)] disabled:opacity-50 disabled:cursor-not-allowed"
 				style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
 			/>
 			<span style="color: var(--fg-muted);">–</span>
 			<input
 				type="number"
+				disabled={appState.loading}
 				placeholder={m.filter_year_to()}
 				bind:value={appState.filters.yearTo}
 				onchange={() => void appState.recompute()}
-				class="num w-20 rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)]"
+				class="num w-20 rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)] disabled:opacity-50 disabled:cursor-not-allowed"
 				style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
 			/>
 		</div>
@@ -438,8 +458,9 @@
 				{#snippet trigger({ toggle })}
 					<button
 						type="button"
+						disabled={appState.loading}
 						data-testid="topn-trigger"
-						class="chip num inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs cursor-pointer"
+						class="chip num inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
 						style="border-color: var(--border);"
 						onclick={toggle}
 					>
@@ -478,11 +499,12 @@
 			<span class="sr-only">{m.filter_search()}</span>
 			<input
 				type="text"
+				disabled={appState.loading}
 				data-testid="filter-search"
 				placeholder={m.filter_search_placeholder()}
 				bind:value={appState.filters.search}
 				oninput={() => void appState.recompute()}
-				class="w-full rounded-md border px-2.5 py-1 text-xs outline-none focus:border-[var(--brand)]"
+				class="w-full rounded-md border px-2.5 py-1 text-xs outline-none focus:border-[var(--brand)] disabled:opacity-50 disabled:cursor-not-allowed"
 				style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
 			/>
 		</label>

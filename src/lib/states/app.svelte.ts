@@ -4,6 +4,7 @@ import {
 	fetchSubjectsLivePatch,
 	fetchUserCollections,
 	fetchUserProfile,
+	mergeSubjectPatch,
 } from '$lib/api/bgmClient';
 import {
 	clearGraphCache,
@@ -80,6 +81,7 @@ function createAppState() {
 	let fetchMode = $state<FetchMode>(readInitialFetchMode());
 	let liveProgress = $state<{ done: number; total: number; cacheHits: number } | null>(null);
 	let queryAbort: AbortController | null = null;
+	let patchAbort: AbortController | null = null;
 	let currentPatches: Record<string, RuntimeSubjectPatch> = {};
 	let failedPatchItems = $state<UserCollectionItem[]>([]);
 	let statusText = $state('');
@@ -109,7 +111,7 @@ function createAppState() {
 	}
 
 	function cancelLiveFetch() {
-		queryAbort?.abort();
+		patchAbort?.abort();
 	}
 
 	function showToast(text: string) {
@@ -202,8 +204,10 @@ function createAppState() {
 		const target = (rawInput ?? userInput).trim();
 		if (!target) return;
 		queryAbort?.abort();
+		patchAbort?.abort();
 		const controller = new AbortController();
 		queryAbort = controller;
+		patchAbort = null;
 		const seq = ++querySeq;
 		computeSeq += 1;
 
@@ -245,17 +249,19 @@ function createAppState() {
 
 			let nextPatches: Record<string, RuntimeSubjectPatch> = {};
 			let nextFailed: UserCollectionItem[] = [];
-			const nextFilters: QueryFilters = $state.snapshot(filters);
+			const preferPatch = fetchMode === 'live';
 
-			if (fetchMode === 'live') {
-				nextFilters.preferPatch = true;
-				const allowed = new Set(nextFilters.collectionTypes);
+			if (preferPatch) {
+				const allowed = new Set(filters.collectionTypes);
 				const targets = colls.filter((c) => allowed.has(c.type));
+				const pController = new AbortController();
+				patchAbort = pController;
+				const patchSignal = AbortSignal.any([controller.signal, pController.signal]);
 				liveProgress = { done: 0, total: targets.length, cacheHits: 0 };
 				statusText = m.status_live_fetching({ done: 0, total: targets.length, hits: 0 });
 				const patchRes = await fetchSubjectsLivePatch(targets, posNameToId, tokenState.token, {
 					concurrency: 4,
-					signal: controller.signal,
+					signal: patchSignal,
 					onProgress: (done, total, cacheHits) => {
 						if (seq === querySeq) {
 							liveProgress = { done, total, cacheHits };
@@ -263,15 +269,18 @@ function createAppState() {
 						}
 					},
 				});
+				patchAbort = null;
 				if (seq !== querySeq) return;
 				liveProgress = null;
 				nextPatches = patchRes.patches;
 				nextFailed = patchRes.failedItems;
 			} else {
-				nextFilters.preferPatch = false;
 				// Patch newly released anime missing from weekly archive snapshot
 				const missing = colls.filter((c) => !core.subjects[String(c.subjectId)]);
 				if (missing.length > 0 && missing.length <= 50) {
+					const pController = new AbortController();
+					patchAbort = pController;
+					const patchSignal = AbortSignal.any([controller.signal, pController.signal]);
 					statusText = m.status_patching({ done: 0, total: missing.length });
 					const patchRes = await fetchMissingSubjectsPatch(
 						missing,
@@ -282,14 +291,17 @@ function createAppState() {
 								statusText = m.status_patching({ done, total });
 							}
 						},
-						controller.signal,
+						patchSignal,
 					);
+					patchAbort = null;
 					if (seq !== querySeq) return;
 					nextPatches = patchRes.patches;
 					nextFailed = patchRes.failedItems;
 				}
 			}
 
+			const nextFilters: QueryFilters = $state.snapshot(filters);
+			nextFilters.preferPatch = preferPatch;
 			// Adapt default minWorks if user has very few anime (e.g. small fixture/new account)
 			if (colls.length > 0 && colls.length < 20 && nextFilters.minWorks > 1) {
 				nextFilters.minWorks = 1;
@@ -325,6 +337,7 @@ function createAppState() {
 			if (seq === querySeq) {
 				loading = false;
 				queryAbort = null;
+				patchAbort = null;
 				liveProgress = null;
 				statusText = '';
 			}
@@ -335,7 +348,10 @@ function createAppState() {
 		if (!coreRef || loading || failedPatchItems.length === 0) return;
 		const targets = [...failedPatchItems];
 		const controller = new AbortController();
+		const pController = new AbortController();
 		queryAbort = controller;
+		patchAbort = pController;
+		const patchSignal = AbortSignal.any([controller.signal, pController.signal]);
 		const seq = ++querySeq;
 		loading = true;
 		errorText = '';
@@ -349,7 +365,8 @@ function createAppState() {
 			statusText = m.status_live_fetching({ done: 0, total: targets.length, hits: 0 });
 			const patchRes = await fetchSubjectsLivePatch(targets, posNameToId, tokenState.token, {
 				concurrency: 4,
-				signal: controller.signal,
+				signal: patchSignal,
+				existingPatches: currentPatches,
 				onProgress: (done, total, cacheHits) => {
 					if (seq === querySeq) {
 						liveProgress = { done, total, cacheHits };
@@ -357,9 +374,13 @@ function createAppState() {
 					}
 				},
 			});
+			patchAbort = null;
 			if (seq !== querySeq) return;
 
-			const merged = { ...currentPatches, ...patchRes.patches };
+			const merged: Record<string, RuntimeSubjectPatch> = { ...currentPatches };
+			for (const [sid, p] of Object.entries(patchRes.patches)) {
+				merged[sid] = mergeSubjectPatch(merged[sid], p);
+			}
 			await worker.setPatches(merged);
 			const res = await worker.compute($state.snapshot(filters));
 			if (seq !== querySeq) return;
@@ -375,6 +396,7 @@ function createAppState() {
 			if (seq === querySeq) {
 				loading = false;
 				queryAbort = null;
+				patchAbort = null;
 				liveProgress = null;
 				statusText = '';
 			}
@@ -382,7 +404,7 @@ function createAppState() {
 	}
 
 	async function setTab(tab: TabKey) {
-		if (filters.tab === tab) return;
+		if (loading || filters.tab === tab) return;
 		filters.tab = tab;
 		filters.sortKey = tab === 'cv' ? 'avg' : 'sw';
 		filters.sortDir = 'desc';
@@ -463,7 +485,9 @@ function createAppState() {
 
 	async function clearCache() {
 		queryAbort?.abort();
+		patchAbort?.abort();
 		queryAbort = null;
+		patchAbort = null;
 		querySeq += 1;
 		computeSeq += 1;
 		await clearGraphCache();

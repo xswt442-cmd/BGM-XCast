@@ -11,7 +11,7 @@
 	"mode_live": "Live Fetch (Hybrid)",
 	"mode_live_desc": "Browser-direct api.bgm.tv incremental cache + offline denominators (0 server load)",
 	"status_live_fetching": "Live fetching ({done}/{total} · {hits} cached)",
-	"status_patch_failed": "{count} subject(s) failed to refresh; kept offline records",
+	"status_patch_failed": "{count} subject(s) not yet refreshed; kept offline records",
 	"action_retry": "Retry",
 	"action_stop": "Stop",
 	"export_menu": "Export",

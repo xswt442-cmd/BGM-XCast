@@ -11,7 +11,7 @@
 	"mode_live": "现场实时抓（混合）",
 	"mode_live_desc": "浏览器直连 api.bgm.tv 增量缓存 + 离线分母（0 服务端开销）",
 	"status_live_fetching": "现场抓取 ({done}/{total} · 命中缓存 {hits})",
-	"status_patch_failed": "{count} 部作品实时补查失败，已保留离线记录",
+	"status_patch_failed": "{count} 部作品尚未完成实时补查，已保留离线记录",
 	"action_retry": "重试",
 	"action_stop": "停止",
 	"export_menu": "导出",
