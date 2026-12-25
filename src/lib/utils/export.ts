@@ -1,4 +1,4 @@
-import type { CvRow, RankingResult, StaffRow, TabKey } from '$lib/engine/types';
+import type { CvResult, CvRow, GenderMode, RankingResult, StaffRow, TabKey } from '$lib/engine/types';
 
 function escapeCsvCell(value: unknown): string {
 	if (value === null || value === undefined) return '';
@@ -9,7 +9,14 @@ function escapeCsvCell(value: unknown): string {
 	return str;
 }
 
-export function buildCsv(result: RankingResult, genderSection?: 'all' | 'female' | 'male'): string {
+export function getVisibleCvRows(result: CvResult, genderMode: GenderMode): CvRow[] {
+	if (genderMode === 'female') return result.female;
+	if (genderMode === 'male') return result.male;
+	if (genderMode === 'split') return [...result.female, ...result.male];
+	return result.all;
+}
+
+export function buildCsv(result: RankingResult, genderMode: GenderMode = 'all'): string {
 	const lines: string[] = [];
 	if (result.kind === 'cv') {
 		const header = [
@@ -37,8 +44,7 @@ export function buildCsv(result: RankingResult, genderSection?: 'all' | 'female'
 			'score_diff',
 		];
 		lines.push(header.join(','));
-		const rows: CvRow[] =
-			genderSection === 'female' ? result.female : genderSection === 'male' ? result.male : result.all;
+		const rows: CvRow[] = getVisibleCvRows(result, genderMode);
 		for (const r of rows) {
 			lines.push(
 				[

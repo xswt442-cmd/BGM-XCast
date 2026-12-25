@@ -87,15 +87,15 @@
 	}
 
 	function handleCsv() {
-		if (!appState.result) return;
+		if (!appState.result || appState.loading) return;
 		const user = appState.profile?.username || 'user';
-		const csv = buildCsv(appState.result);
+		const csv = buildCsv(appState.result, appState.filters.genderMode);
 		triggerDownload(`bgm-xcast-${user}-${appState.filters.tab}.csv`, csv, 'text/csv;charset=utf-8');
 		appState.showToast(m.export_done());
 	}
 
 	function handleJson() {
-		if (!appState.result) return;
+		if (!appState.result || appState.loading) return;
 		const user = appState.profile?.username || 'user';
 		const json = buildJson(appState.result, user);
 		triggerDownload(`bgm-xcast-${user}-${appState.filters.tab}.json`, json, 'application/json;charset=utf-8');
@@ -181,8 +181,9 @@
 					{#snippet trigger({ toggle, open })}
 						<button
 							type="button"
+							disabled={appState.loading}
 							data-testid="export-trigger"
-							class="chip flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium cursor-pointer {open
+							class="chip flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {open
 								? 'chip-active'
 								: ''}"
 							onclick={toggle}
