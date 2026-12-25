@@ -147,6 +147,10 @@ test('supports 3-scheme themes, anchored settings popover, split mode menu, and 
 
 test('stopping live fetch locks controls, shows incomplete banner, and supports retry', async ({ page }) => {
 	let slow = true;
+	await page.route('https://api.bgm.tv/v0/users/missing_user', async (route) => {
+		await new Promise((r) => setTimeout(r, 600));
+		await route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ title: 'Not Found' }) });
+	});
 	await page.route('https://api.bgm.tv/v0/subjects/**', async (route) => {
 		if (slow) {
 			await new Promise((r) => setTimeout(r, 1500));
@@ -155,27 +159,74 @@ test('stopping live fetch locks controls, shows incomplete banner, and supports 
 	});
 
 	await page.goto('/?top=0');
-	// Switch to live fetch mode
+	await page.getByTestId('user-input').fill('megalovania');
+	await page.getByTestId('search-submit').click();
+	await expect(page.getByTestId('summary-matched')).toHaveText('4');
+
+	const femaleSortSw = page.getByTestId('section-female').getByTestId('sort-sw');
+	await femaleSortSw.click();
+	await expect(femaleSortSw).toContainText('▼');
+	await expect(page).toHaveURL(/sort=sw&dir=desc/);
+	const initialRowIds = await page
+		.getByTestId('section-female')
+		.locator('tbody tr[data-testid^="row-"]')
+		.evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+
+	// Trigger a 404 query and try clicking sort header and controls while loading
+	await page.getByTestId('user-input').fill('missing_user');
+	await page.getByTestId('search-submit').click();
+	await expect(page.getByTestId('tab-staff')).toBeDisabled();
+	await expect(page.getByTestId('filter-search')).toBeDisabled();
+	await expect(page.getByTestId('export-trigger')).toBeDisabled();
+	await expect(page.getByTestId('topn-trigger')).toBeDisabled();
+	await expect(femaleSortSw).toHaveAttribute('aria-disabled', 'true');
+	await femaleSortSw.click({ force: true });
+	await expect(femaleSortSw).toContainText('▼');
+
+	// Wait for 404 completion: arrow, row order, and URL stay consistent
+	await expect(page.getByRole('alert')).toBeVisible();
+	await expect(page.getByTestId('tab-staff')).toBeEnabled();
+	await expect(femaleSortSw).toContainText('▼');
+	await expect(page).toHaveURL(/sort=sw&dir=desc/);
+	const after404RowIds = await page
+		.getByTestId('section-female')
+		.locator('tbody tr[data-testid^="row-"]')
+		.evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+	expect(after404RowIds).toEqual(initialRowIds);
+
+	// Switch to live fetch mode and re-query megalovania
 	await page.getByTestId('mode-trigger').click();
 	await page.getByTestId('mode-live').click();
-
 	await page.getByTestId('user-input').fill('megalovania');
 	await page.getByTestId('search-submit').click();
 
-	// Wait for Stop button to appear during live fetch
 	const stopBtn = page.getByRole('button', { name: '停止' });
 	await expect(stopBtn).toBeVisible();
+	await expect(page.getByTestId('tab-staff')).toBeDisabled();
+	await expect(femaleSortSw).toHaveAttribute('aria-disabled', 'true');
 
-	// Stop the live fetch mid-flight
+	// First stop: banner appears with incomplete count and results remain
 	await stopBtn.click();
-
-	// Incomplete banner should appear with Retry button while keeping results usable
+	await expect(stopBtn).toBeHidden();
+	await expect(page.getByTestId('tab-staff')).toBeEnabled();
 	const banner = page.getByTestId('patch-failed-banner');
 	await expect(banner).toBeVisible();
 	await expect(page.getByTestId('summary-matched')).toHaveText('4');
 
-	// Allow retries to succeed immediately and verify banner clears
+	// Retry while still slow and stop mid-retry: banner must reappear after loading ends
+	await banner.getByRole('button', { name: '重试' }).click();
+	await expect(stopBtn).toBeVisible();
+	await stopBtn.click();
+	await expect(stopBtn).toBeHidden();
+	await expect(page.getByTestId('tab-staff')).toBeEnabled();
+	await expect(banner).toBeVisible();
+
+	// Allow retries to succeed, wait for loading to finish, then verify banner clears
 	slow = false;
 	await banner.getByRole('button', { name: '重试' }).click();
+	await expect(page.getByTestId('tab-staff')).toBeEnabled();
+	await expect(stopBtn).toBeHidden();
 	await expect(banner).toBeHidden();
+	await expect(page.getByTestId('summary-matched')).toHaveText('4');
+	await expect(page).toHaveURL(/sort=sw&dir=desc/);
 });
