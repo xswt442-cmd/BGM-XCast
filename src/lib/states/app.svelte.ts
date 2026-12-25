@@ -21,6 +21,7 @@ import type {
 	PositionsData,
 	QueryFilters,
 	RankingResult,
+	RuntimeSubjectPatch,
 	SortDir,
 	TabKey,
 	UserCollectionItem,
@@ -78,7 +79,9 @@ function createAppState() {
 	let loading = $state(false);
 	let fetchMode = $state<FetchMode>(readInitialFetchMode());
 	let liveProgress = $state<{ done: number; total: number; cacheHits: number } | null>(null);
-	let liveAbort: AbortController | null = null;
+	let queryAbort: AbortController | null = null;
+	let currentPatches: Record<string, RuntimeSubjectPatch> = {};
+	let failedPatchItems = $state<UserCollectionItem[]>([]);
 	let statusText = $state('');
 	let errorText = $state('');
 	let result = $state<RankingResult | null>(null);
@@ -95,6 +98,7 @@ function createAppState() {
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let computeSeq = 0;
+	let querySeq = 0;
 
 	function setFetchMode(mode: FetchMode) {
 		fetchMode = mode;
@@ -105,7 +109,7 @@ function createAppState() {
 	}
 
 	function cancelLiveFetch() {
-		liveAbort?.abort();
+		queryAbort?.abort();
 	}
 
 	function showToast(text: string) {
@@ -176,10 +180,9 @@ function createAppState() {
 	}
 
 	async function recompute() {
-		if (!coreLoaded || collections.length === 0) return;
+		if (!coreLoaded || loading || collections.length === 0) return;
 		const seq = ++computeSeq;
-		const prevLoading = loading;
-		if (!prevLoading) statusText = m.status_computing();
+		statusText = m.status_computing();
 		try {
 			const res = await worker.compute($state.snapshot(filters));
 			if (seq !== computeSeq) return;
@@ -189,7 +192,7 @@ function createAppState() {
 			if (seq !== computeSeq) return;
 			errorText = err instanceof Error ? err.message : String(err);
 		} finally {
-			if (seq === computeSeq && !prevLoading) {
+			if (seq === computeSeq) {
 				statusText = '';
 			}
 		}
@@ -198,6 +201,12 @@ function createAppState() {
 	async function queryUser(rawInput?: string) {
 		const target = (rawInput ?? userInput).trim();
 		if (!target) return;
+		queryAbort?.abort();
+		const controller = new AbortController();
+		queryAbort = controller;
+		const seq = ++querySeq;
+		computeSeq += 1;
+
 		userInput = target;
 		errorText = '';
 		loading = true;
@@ -206,68 +215,105 @@ function createAppState() {
 
 		try {
 			const core = await ensureManifestAndCore();
+			if (seq !== querySeq) return;
 			if (filters.tab !== 'cv') {
 				await ensureStaffLoaded();
+				if (seq !== querySeq) return;
 			}
 
-			const prof = await fetchUserProfile(target, tokenState.token);
-			profile = prof;
-			historyState.push({ id: prof.id, username: prof.username, nickname: prof.nickname });
+			const prof = await fetchUserProfile(target, tokenState.token, controller.signal);
+			if (seq !== querySeq) return;
 
 			statusText = m.status_loading_collections({ loaded: 0, total: '...' });
-			const colls = await fetchUserCollections(prof.username, 2, tokenState.token, (loaded, total) => {
-				statusText = m.status_loading_collections({ loaded, total });
-			});
-			collections = colls;
-			await worker.setCollections(colls);
+			const colls = await fetchUserCollections(
+				prof.username,
+				2,
+				tokenState.token,
+				(loaded, total) => {
+					if (seq === querySeq) {
+						statusText = m.status_loading_collections({ loaded, total });
+					}
+				},
+				controller.signal,
+			);
+			if (seq !== querySeq) return;
 
 			const posNameToId = new Map<string, number>();
 			for (const [idStr, meta] of Object.entries(core.positions.positions)) {
 				if (meta.cn) posNameToId.set(meta.cn, Number(idStr));
 			}
 
+			let nextPatches: Record<string, RuntimeSubjectPatch> = {};
+			let nextFailed: UserCollectionItem[] = [];
+			const nextFilters: QueryFilters = $state.snapshot(filters);
+
 			if (fetchMode === 'live') {
-				filters.preferPatch = true;
-				liveAbort = new AbortController();
-				const allowed = new Set(filters.collectionTypes);
+				nextFilters.preferPatch = true;
+				const allowed = new Set(nextFilters.collectionTypes);
 				const targets = colls.filter((c) => allowed.has(c.type));
 				liveProgress = { done: 0, total: targets.length, cacheHits: 0 };
 				statusText = m.status_live_fetching({ done: 0, total: targets.length, hits: 0 });
-				const patches = await fetchSubjectsLivePatch(targets, posNameToId, tokenState.token, {
+				const patchRes = await fetchSubjectsLivePatch(targets, posNameToId, tokenState.token, {
 					concurrency: 4,
-					signal: liveAbort.signal,
+					signal: controller.signal,
 					onProgress: (done, total, cacheHits) => {
-						liveProgress = { done, total, cacheHits };
-						statusText = m.status_live_fetching({ done, total, hits: cacheHits });
+						if (seq === querySeq) {
+							liveProgress = { done, total, cacheHits };
+							statusText = m.status_live_fetching({ done, total, hits: cacheHits });
+						}
 					},
 				});
-				liveAbort = null;
+				if (seq !== querySeq) return;
 				liveProgress = null;
-				await worker.setPatches(patches);
+				nextPatches = patchRes.patches;
+				nextFailed = patchRes.failedItems;
 			} else {
-				filters.preferPatch = false;
+				nextFilters.preferPatch = false;
 				// Patch newly released anime missing from weekly archive snapshot
 				const missing = colls.filter((c) => !core.subjects[String(c.subjectId)]);
 				if (missing.length > 0 && missing.length <= 50) {
 					statusText = m.status_patching({ done: 0, total: missing.length });
-					const patches = await fetchMissingSubjectsPatch(missing, posNameToId, tokenState.token, (done, total) => {
-						statusText = m.status_patching({ done, total });
-					});
-					await worker.setPatches(patches);
-				} else {
-					await worker.setPatches({});
+					const patchRes = await fetchMissingSubjectsPatch(
+						missing,
+						posNameToId,
+						tokenState.token,
+						(done, total) => {
+							if (seq === querySeq) {
+								statusText = m.status_patching({ done, total });
+							}
+						},
+						controller.signal,
+					);
+					if (seq !== querySeq) return;
+					nextPatches = patchRes.patches;
+					nextFailed = patchRes.failedItems;
 				}
 			}
 
-			statusText = m.status_computing();
 			// Adapt default minWorks if user has very few anime (e.g. small fixture/new account)
-			if (colls.length > 0 && colls.length < 20 && filters.minWorks > 1) {
-				filters.minWorks = 1;
+			if (colls.length > 0 && colls.length < 20 && nextFilters.minWorks > 1) {
+				nextFilters.minWorks = 1;
 			}
-			const res = await worker.compute($state.snapshot(filters));
+
+			statusText = m.status_computing();
+			await worker.setCollections(colls);
+			await worker.setPatches(nextPatches);
+			const res = await worker.compute(nextFilters);
+			if (seq !== querySeq) return;
+
+			// Atomically commit profile, collections, patches, and ranking result together.
+			filters.preferPatch = nextFilters.preferPatch;
+			filters.minWorks = nextFilters.minWorks;
+			profile = prof;
+			collections = colls;
+			currentPatches = nextPatches;
+			failedPatchItems = nextFailed;
 			result = res;
+			historyState.push({ id: prof.id, username: prof.username, nickname: prof.nickname });
 			syncUrl();
 		} catch (err) {
+			if (seq !== querySeq) return;
+			if (err instanceof DOMException && err.name === 'AbortError') return;
 			if (err instanceof BgmApiError && err.status === 404) {
 				errorText = m.error_user_not_found();
 			} else if (err instanceof BgmApiError && err.status === 429) {
@@ -276,10 +322,62 @@ function createAppState() {
 				errorText = m.error_generic({ message: err instanceof Error ? err.message : String(err) });
 			}
 		} finally {
-			loading = false;
-			liveAbort = null;
-			liveProgress = null;
-			statusText = '';
+			if (seq === querySeq) {
+				loading = false;
+				queryAbort = null;
+				liveProgress = null;
+				statusText = '';
+			}
+		}
+	}
+
+	async function retryFailedPatches() {
+		if (!coreRef || loading || failedPatchItems.length === 0) return;
+		const targets = [...failedPatchItems];
+		const controller = new AbortController();
+		queryAbort = controller;
+		const seq = ++querySeq;
+		loading = true;
+		errorText = '';
+
+		try {
+			const posNameToId = new Map<string, number>();
+			for (const [idStr, meta] of Object.entries(coreRef.positions.positions)) {
+				if (meta.cn) posNameToId.set(meta.cn, Number(idStr));
+			}
+			liveProgress = { done: 0, total: targets.length, cacheHits: 0 };
+			statusText = m.status_live_fetching({ done: 0, total: targets.length, hits: 0 });
+			const patchRes = await fetchSubjectsLivePatch(targets, posNameToId, tokenState.token, {
+				concurrency: 4,
+				signal: controller.signal,
+				onProgress: (done, total, cacheHits) => {
+					if (seq === querySeq) {
+						liveProgress = { done, total, cacheHits };
+						statusText = m.status_live_fetching({ done, total, hits: cacheHits });
+					}
+				},
+			});
+			if (seq !== querySeq) return;
+
+			const merged = { ...currentPatches, ...patchRes.patches };
+			await worker.setPatches(merged);
+			const res = await worker.compute($state.snapshot(filters));
+			if (seq !== querySeq) return;
+
+			currentPatches = merged;
+			failedPatchItems = patchRes.failedItems;
+			result = res;
+		} catch (err) {
+			if (seq !== querySeq) return;
+			if (err instanceof DOMException && err.name === 'AbortError') return;
+			errorText = m.error_generic({ message: err instanceof Error ? err.message : String(err) });
+		} finally {
+			if (seq === querySeq) {
+				loading = false;
+				queryAbort = null;
+				liveProgress = null;
+				statusText = '';
+			}
 		}
 	}
 
@@ -342,7 +440,7 @@ function createAppState() {
 	}
 
 	async function openDrilldown(entityId: number) {
-		if (!coreLoaded) return;
+		if (!coreLoaded || loading) return;
 		drawerOpen = true;
 		drawerLoading = true;
 		drawerData = null;
@@ -364,11 +462,26 @@ function createAppState() {
 	}
 
 	async function clearCache() {
+		queryAbort?.abort();
+		queryAbort = null;
+		querySeq += 1;
+		computeSeq += 1;
 		await clearGraphCache();
 		coreLoaded = false;
 		staffLoaded = false;
 		charsLoaded = false;
 		coreRef = null;
+		profile = null;
+		collections = [];
+		currentPatches = {};
+		failedPatchItems = [];
+		result = null;
+		drawerOpen = false;
+		drawerData = null;
+		loading = false;
+		liveProgress = null;
+		statusText = '';
+		errorText = '';
 		await refreshCacheInfo();
 		showToast(m.settings_cleared());
 	}
@@ -432,6 +545,9 @@ function createAppState() {
 		get liveProgress() {
 			return liveProgress;
 		},
+		get failedPatchCount() {
+			return failedPatchItems.length;
+		},
 		get statusText() {
 			return statusText;
 		},
@@ -459,6 +575,7 @@ function createAppState() {
 		showToast,
 		setFetchMode,
 		cancelLiveFetch,
+		retryFailedPatches,
 		refreshCacheInfo,
 		queryUser,
 		recompute,

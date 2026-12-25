@@ -117,7 +117,8 @@
 				{#each historyState.items as item (item.id)}
 					<button
 						type="button"
-						class="chip rounded-full px-2.5 py-0.5 text-xs cursor-pointer"
+						disabled={appState.loading}
+						class="chip rounded-full px-2.5 py-0.5 text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
 						onclick={() => void appState.queryUser(item.username)}
 					>
 						{item.nickname}
@@ -172,6 +173,26 @@
 					{m.action_stop()}
 				</button>
 			{/if}
+		</div>
+	{/if}
+
+	{#if appState.failedPatchCount > 0 && !appState.loading}
+		<div
+			class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+			style="background: var(--cyan-soft); border-color: color-mix(in srgb, var(--cyan) 35%, transparent); color: var(--cyan);"
+			data-testid="patch-failed-banner"
+		>
+			<span class="inline-flex items-center gap-1.5">
+				<span class="icon-[lucide--alert-triangle] h-3.5 w-3.5 shrink-0"></span>
+				<span>{m.status_patch_failed({ count: appState.failedPatchCount })}</span>
+			</span>
+			<button
+				type="button"
+				class="chip rounded-md px-2.5 py-0.5 text-[11px] font-medium cursor-pointer"
+				onclick={() => void appState.retryFailedPatches()}
+			>
+				{m.action_retry()}
+			</button>
 		</div>
 	{/if}
 
