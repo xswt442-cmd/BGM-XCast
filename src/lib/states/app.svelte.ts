@@ -388,6 +388,7 @@ function createAppState() {
 			currentPatches = merged;
 			failedPatchItems = patchRes.failedItems;
 			result = res;
+			syncUrl();
 		} catch (err) {
 			if (seq !== querySeq) return;
 			if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -424,6 +425,7 @@ function createAppState() {
 	}
 
 	function toggleSort(key: string) {
+		if (loading) return;
 		if (filters.sortKey === key) {
 			filters.sortDir = filters.sortDir === 'desc' ? 'asc' : 'desc';
 		} else {
@@ -434,12 +436,14 @@ function createAppState() {
 	}
 
 	function setSort(key: string, dir: SortDir) {
+		if (loading) return;
 		filters.sortKey = key;
 		filters.sortDir = dir;
 		void recompute();
 	}
 
 	function toggleCollectionType(typeId: number) {
+		if (loading) return;
 		const idx = filters.collectionTypes.indexOf(typeId);
 		if (idx >= 0) {
 			if (filters.collectionTypes.length === 1) return; // keep at least one
@@ -451,11 +455,13 @@ function createAppState() {
 	}
 
 	function setGenderMode(mode: GenderMode) {
+		if (loading) return;
 		filters.genderMode = mode;
 		void recompute();
 	}
 
 	function setPositionIds(ids: number[], target: 'staff' | 'studio' = 'staff') {
+		if (loading) return;
 		if (target === 'studio') filters.studioPositionIds = [...ids];
 		else filters.positionIds = [...ids];
 		void recompute();

@@ -81,16 +81,21 @@
 			</th>
 			{#each cols as col (col.key)}
 				<th
-					class="sticky top-0 z-10 whitespace-nowrap px-3 py-2.5 text-xs font-semibold cursor-pointer select-none transition hover:text-[var(--brand)] {col.left
-						? 'text-left'
-						: 'text-right'} {col.sep ? 'border-l' : ''}"
+					aria-disabled={appState.loading}
+					class="sticky top-0 z-10 whitespace-nowrap px-3 py-2.5 text-xs font-semibold select-none transition {appState.loading
+						? 'cursor-not-allowed opacity-60'
+						: 'cursor-pointer hover:text-[var(--brand)]'} {col.left ? 'text-left' : 'text-right'} {col.sep
+						? 'border-l'
+						: ''}"
 					style="border-color: var(--border); color: {appState.filters.sortKey === col.key
 						? 'var(--brand)'
 						: 'var(--fg-muted)'}; background: {appState.filters.sortKey === col.key
 						? 'var(--brand-soft)'
 						: 'var(--surface-subtle)'};"
 					data-testid={`sort-${col.key}`}
-					onclick={() => appState.toggleSort(col.key)}
+					onclick={() => {
+						if (!appState.loading) appState.toggleSort(col.key);
+					}}
 				>
 					<span>{col.label()}</span>
 					{#if appState.filters.sortKey === col.key}
