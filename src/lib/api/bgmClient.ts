@@ -58,9 +58,13 @@ interface RawUser {
 	avatar?: { medium?: string; large?: string; small?: string };
 }
 
-export async function fetchUserProfile(usernameOrUid: string, token?: string): Promise<UserProfile> {
+export async function fetchUserProfile(
+	usernameOrUid: string,
+	token?: string,
+	signal?: AbortSignal,
+): Promise<UserProfile> {
 	const id = encodeURIComponent(usernameOrUid.trim());
-	const data = await bgmGet<RawUser>(`/v0/users/${id}`, token);
+	const data = await bgmGet<RawUser>(`/v0/users/${id}`, token, signal);
 	return {
 		id: data.id,
 		username: data.username || usernameOrUid.trim(),
@@ -91,12 +95,14 @@ export async function fetchUserCollections(
 	subjectTypeId = 2,
 	token?: string,
 	onProgress?: (loaded: number, total: number) => void,
+	signal?: AbortSignal,
 ): Promise<UserCollectionItem[]> {
 	const enc = encodeURIComponent(username);
 	const pageSize = 100;
 	const first = await bgmGet<RawCollectionResponse>(
 		`/v0/users/${enc}/collections?subject_type=${subjectTypeId}&limit=${pageSize}&offset=0`,
 		token,
+		signal,
 	);
 	const total = first.total ?? first.data.length;
 	const items = first.data.map(normalizeCollection);
@@ -114,6 +120,7 @@ export async function fetchUserCollections(
 					const page = await bgmGet<RawCollectionResponse>(
 						`/v0/users/${enc}/collections?subject_type=${subjectTypeId}&limit=${pageSize}&offset=${off}`,
 						token,
+						signal,
 					);
 					const normalized = page.data.map(normalizeCollection);
 					onProgress?.(Math.min(items.length + normalized.length, total), total);
@@ -168,6 +175,11 @@ interface RawSubjectPerson {
 	career?: string[];
 }
 
+export interface LivePatchResult {
+	patches: Record<string, RuntimeSubjectPatch>;
+	failedItems: UserCollectionItem[];
+}
+
 export async function fetchSubjectsLivePatch(
 	items: UserCollectionItem[],
 	positionNameToId: Map<string, number>,
@@ -177,9 +189,10 @@ export async function fetchSubjectsLivePatch(
 		signal?: AbortSignal;
 		onProgress?: (done: number, total: number, cacheHits: number) => void;
 	},
-): Promise<Record<string, RuntimeSubjectPatch>> {
+): Promise<LivePatchResult> {
 	const out: Record<string, RuntimeSubjectPatch> = {};
-	if (items.length === 0) return out;
+	const failedItems: UserCollectionItem[] = [];
+	if (items.length === 0) return { patches: out, failedItems };
 	const limit = pLimit(options?.concurrency ?? 4);
 	let done = 0;
 	let cacheHits = 0;
@@ -195,37 +208,70 @@ export async function fetchSubjectsLivePatch(
 						cacheHits += 1;
 						return;
 					}
-					const [chars, persons] = await Promise.all([
-						bgmGet<RawSubjectCharacter[]>(`/v0/subjects/${item.subjectId}/characters`, token, options?.signal).catch(
-							() => [],
+
+					let charsOk = false;
+					let personsOk = false;
+					let chars: RawSubjectCharacter[] = [];
+					let persons: RawSubjectPerson[] = [];
+
+					const [charsRes, personsRes] = await Promise.all([
+						bgmGet<RawSubjectCharacter[]>(`/v0/subjects/${item.subjectId}/characters`, token, options?.signal).then(
+							(data) => ({ ok: true as const, data }),
+							(err: unknown) => {
+								if (err instanceof DOMException && err.name === 'AbortError') throw err;
+								return { ok: false as const };
+							},
 						),
-						bgmGet<RawSubjectPerson[]>(`/v0/subjects/${item.subjectId}/persons`, token, options?.signal).catch(
-							() => [],
+						bgmGet<RawSubjectPerson[]>(`/v0/subjects/${item.subjectId}/persons`, token, options?.signal).then(
+							(data) => ({ ok: true as const, data }),
+							(err: unknown) => {
+								if (err instanceof DOMException && err.name === 'AbortError') throw err;
+								return { ok: false as const };
+							},
 						),
 					]);
 					if (options?.signal?.aborted) return;
-					const cvEdges: number[] = [];
-					const staffEdges: number[] = [];
+
+					if (charsRes.ok) {
+						charsOk = true;
+						chars = charsRes.data;
+					}
+					if (personsRes.ok) {
+						personsOk = true;
+						persons = personsRes.data;
+					}
+
+					if (!charsOk && !personsOk) {
+						failedItems.push(item);
+						return;
+					}
+
 					const personMap: Record<string, PersonTuple> = {};
 					const charMap: Record<string, string> = {};
+					const cvEdges: number[] | undefined = charsOk ? [] : undefined;
+					const staffEdges: number[] | undefined = personsOk ? [] : undefined;
 
-					for (const ch of chars) {
-						const rt = RELATION_TO_ROLE[ch.relation || ''] || 2;
-						charMap[String(ch.id)] = ch.name || '';
-						for (const actor of ch.actors || []) {
-							const isSeiyu = (actor.career || []).includes('seiyu') ? 1 : 0;
-							personMap[String(actor.id)] = [actor.name || '', '', actor.type || 1, '', isSeiyu];
-							cvEdges.push(actor.id, ch.id, rt);
+					if (cvEdges) {
+						for (const ch of chars) {
+							const rt = RELATION_TO_ROLE[ch.relation || ''] || 2;
+							charMap[String(ch.id)] = ch.name || '';
+							for (const actor of ch.actors || []) {
+								const isSeiyu = (actor.career || []).includes('seiyu') ? 1 : 0;
+								personMap[String(actor.id)] = [actor.name || '', '', actor.type || 1, '', isSeiyu];
+								cvEdges.push(actor.id, ch.id, rt);
+							}
 						}
 					}
-					for (const p of persons) {
-						const posId = positionNameToId.get(p.relation || '');
-						if (!posId) continue;
-						const isSeiyu = (p.career || []).includes('seiyu') ? 1 : 0;
-						if (!personMap[String(p.id)]) {
-							personMap[String(p.id)] = [p.name || '', '', p.type || 1, '', isSeiyu];
+					if (staffEdges) {
+						for (const p of persons) {
+							const posId = positionNameToId.get(p.relation || '');
+							if (!posId) continue;
+							const isSeiyu = (p.career || []).includes('seiyu') ? 1 : 0;
+							if (!personMap[String(p.id)]) {
+								personMap[String(p.id)] = [p.name || '', '', p.type || 1, '', isSeiyu];
+							}
+							staffEdges.push(p.id, posId);
 						}
-						staffEdges.push(p.id, posId);
 					}
 
 					const patch: RuntimeSubjectPatch = {
@@ -233,12 +279,21 @@ export async function fetchSubjectsLivePatch(
 						fetchedAt: Date.now(),
 						subject: [item.nameCn || item.name, item.name, item.year, item.siteScore, 0],
 						persons: personMap,
-						characters: charMap,
+						characters: charsOk ? charMap : undefined,
 						cvEdges,
 						staffEdges,
 					};
 					out[String(item.subjectId)] = patch;
-					await saveCachedPatch(patch);
+
+					// Persist to IndexedDB only when both endpoints succeeded so failures never poison cache.
+					if (charsOk && personsOk) {
+						await saveCachedPatch(patch);
+					} else {
+						failedItems.push(item);
+					}
+				} catch (err) {
+					if (err instanceof DOMException && err.name === 'AbortError') return;
+					failedItems.push(item);
 				} finally {
 					done += 1;
 					options?.onProgress?.(done, items.length, cacheHits);
@@ -247,7 +302,7 @@ export async function fetchSubjectsLivePatch(
 		),
 	);
 
-	return out;
+	return { patches: out, failedItems };
 }
 
 export async function fetchMissingSubjectsPatch(
@@ -255,9 +310,11 @@ export async function fetchMissingSubjectsPatch(
 	positionNameToId: Map<string, number>,
 	token?: string,
 	onProgress?: (done: number, total: number) => void,
-): Promise<Record<string, RuntimeSubjectPatch>> {
+	signal?: AbortSignal,
+): Promise<LivePatchResult> {
 	return fetchSubjectsLivePatch(missingItems, positionNameToId, token, {
 		concurrency: 3,
+		signal,
 		onProgress: onProgress ? (done, total) => onProgress(done, total) : undefined,
 	});
 }
