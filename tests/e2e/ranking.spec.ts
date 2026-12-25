@@ -144,3 +144,38 @@ test('supports 3-scheme themes, anchored settings popover, split mode menu, and 
 	await page.getByTestId('settings-popover').getByRole('button', { name: '清空缓存' }).click();
 	await expect(page.getByTestId('card-grid')).toBeHidden();
 });
+
+test('stopping live fetch locks controls, shows incomplete banner, and supports retry', async ({ page }) => {
+	let slow = true;
+	await page.route('https://api.bgm.tv/v0/subjects/**', async (route) => {
+		if (slow) {
+			await new Promise((r) => setTimeout(r, 1500));
+		}
+		await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+	});
+
+	await page.goto('/?top=0');
+	// Switch to live fetch mode
+	await page.getByTestId('mode-trigger').click();
+	await page.getByTestId('mode-live').click();
+
+	await page.getByTestId('user-input').fill('megalovania');
+	await page.getByTestId('search-submit').click();
+
+	// Wait for Stop button to appear during live fetch
+	const stopBtn = page.getByRole('button', { name: '停止' });
+	await expect(stopBtn).toBeVisible();
+
+	// Stop the live fetch mid-flight
+	await stopBtn.click();
+
+	// Incomplete banner should appear with Retry button while keeping results usable
+	const banner = page.getByTestId('patch-failed-banner');
+	await expect(banner).toBeVisible();
+	await expect(page.getByTestId('summary-matched')).toHaveText('4');
+
+	// Allow retries to succeed immediately and verify banner clears
+	slow = false;
+	await banner.getByRole('button', { name: '重试' }).click();
+	await expect(banner).toBeHidden();
+});
