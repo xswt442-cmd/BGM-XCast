@@ -138,4 +138,9 @@ test('supports 3-scheme themes, anchored settings popover, split mode menu, and 
 	await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
 	await expect(page.getByTestId('search-submit')).toContainText('查询');
 	await expect(page.getByTestId('tab-cv')).toContainText('CV 声优');
+
+	// Clearing cache clears stale results so no dead table remains
+	await page.getByTestId('settings-btn').click();
+	await page.getByTestId('settings-popover').getByRole('button', { name: '清空缓存' }).click();
+	await expect(page.getByTestId('card-grid')).toBeHidden();
 });
