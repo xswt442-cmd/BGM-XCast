@@ -180,6 +180,25 @@ export interface LivePatchResult {
 	failedItems: UserCollectionItem[];
 }
 
+export function mergeSubjectPatch(
+	prev: RuntimeSubjectPatch | undefined,
+	next: RuntimeSubjectPatch,
+): RuntimeSubjectPatch {
+	if (!prev) return next;
+	const cvEdges = next.cvEdges !== undefined ? next.cvEdges : prev.cvEdges;
+	const characters = next.cvEdges !== undefined ? next.characters : prev.characters;
+	const staffEdges = next.staffEdges !== undefined ? next.staffEdges : prev.staffEdges;
+	return {
+		sid: next.sid,
+		fetchedAt: Math.max(prev.fetchedAt, next.fetchedAt),
+		subject: next.subject,
+		persons: { ...prev.persons, ...next.persons },
+		characters,
+		cvEdges,
+		staffEdges,
+	};
+}
+
 export async function fetchSubjectsLivePatch(
 	items: UserCollectionItem[],
 	positionNameToId: Map<string, number>,
@@ -187,6 +206,7 @@ export async function fetchSubjectsLivePatch(
 	options?: {
 		concurrency?: number;
 		signal?: AbortSignal;
+		existingPatches?: Record<string, RuntimeSubjectPatch>;
 		onProgress?: (done: number, total: number, cacheHits: number) => void;
 	},
 ): Promise<LivePatchResult> {
@@ -200,7 +220,10 @@ export async function fetchSubjectsLivePatch(
 	await Promise.all(
 		items.map((item) =>
 			limit(async () => {
-				if (options?.signal?.aborted) return;
+				if (options?.signal?.aborted) {
+					failedItems.push(item);
+					return;
+				}
 				try {
 					const cached = await getCachedPatch(item.subjectId);
 					if (cached) {
@@ -230,7 +253,10 @@ export async function fetchSubjectsLivePatch(
 							},
 						),
 					]);
-					if (options?.signal?.aborted) return;
+					if (options?.signal?.aborted) {
+						failedItems.push(item);
+						return;
+					}
 
 					if (charsRes.ok) {
 						charsOk = true;
@@ -283,16 +309,20 @@ export async function fetchSubjectsLivePatch(
 						cvEdges,
 						staffEdges,
 					};
-					out[String(item.subjectId)] = patch;
+					const merged = mergeSubjectPatch(options?.existingPatches?.[String(item.subjectId)], patch);
+					out[String(item.subjectId)] = merged;
 
-					// Persist to IndexedDB only when both endpoints succeeded so failures never poison cache.
-					if (charsOk && personsOk) {
-						await saveCachedPatch(patch);
+					// Persist to IndexedDB only when both dimensions are present so partial failures never poison cache.
+					if (merged.cvEdges !== undefined && merged.staffEdges !== undefined) {
+						await saveCachedPatch(merged);
 					} else {
 						failedItems.push(item);
 					}
 				} catch (err) {
-					if (err instanceof DOMException && err.name === 'AbortError') return;
+					if (err instanceof DOMException && err.name === 'AbortError') {
+						failedItems.push(item);
+						return;
+					}
 					failedItems.push(item);
 				} finally {
 					done += 1;
