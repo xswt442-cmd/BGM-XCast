@@ -5,6 +5,7 @@ import type {
 	DrilldownResult,
 	DrilldownRole,
 	DrilldownWork,
+	MetricRange,
 	QueryFilters,
 	RankingResult,
 	RuntimeSubjectPatch,
@@ -17,7 +18,75 @@ import type {
 } from './types';
 
 export const MINOR_ROLE_TYPE = 4; // 闲角
+export const NARRATION_ROLE_TYPE = 5; // 旁白
 export const LEAD_ROLE_TYPE = 1; // 主角
+
+function isExcludedCvRole(rt: number, filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration'>): boolean {
+	if (filters.excludeMinor && rt === MINOR_ROLE_TYPE) return true;
+	if (filters.excludeNarration && rt === NARRATION_ROLE_TYPE) return true;
+	return false;
+}
+
+const dynamicCvDenCache = new WeakMap<CoreGraph, Map<string, Map<number, [number, number, number, number]>>>();
+
+function getDynamicCvDenMap(
+	core: CoreGraph,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration'>,
+): Map<number, [number, number, number, number]> {
+	const key = `${filters.excludeMinor ? 1 : 0}-${filters.excludeNarration ? 1 : 0}`;
+	let byKey = dynamicCvDenCache.get(core);
+	if (!byKey) {
+		byKey = new Map();
+		dynamicCvDenCache.set(core, byKey);
+	}
+	const cached = byKey.get(key);
+	if (cached) return cached;
+
+	const acc = new Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }>();
+	for (const [sidKey, edges] of Object.entries(core.cvEdges)) {
+		const sid = Number(sidKey);
+		for (let i = 0; i < edges.length; i += 3) {
+			const pid = edges[i];
+			const cid = edges[i + 1];
+			const rt = edges[i + 2];
+			if (isExcludedCvRole(rt, filters)) continue;
+			let entry = acc.get(pid);
+			if (!entry) {
+				entry = { works: new Set(), chars: new Set(), rows: 0, lead: 0 };
+				acc.set(pid, entry);
+			}
+			entry.works.add(sid);
+			entry.chars.add(cid);
+			entry.rows += 1;
+			if (rt === LEAD_ROLE_TYPE) entry.lead += 1;
+		}
+	}
+
+	const map = new Map<number, [number, number, number, number]>();
+	for (const [pid, entry] of acc.entries()) {
+		map.set(pid, [entry.works.size, entry.chars.size, entry.rows, entry.lead]);
+	}
+	byKey.set(key, map);
+	return map;
+}
+
+function matchesMetricFilters(row: object, metricFilters?: Record<string, MetricRange>): boolean {
+	if (!metricFilters) return true;
+	const rec = row as Record<string, unknown>;
+	for (const [key, range] of Object.entries(metricFilters)) {
+		if (!range) continue;
+		const hasMin = typeof range.min === 'number' && Number.isFinite(range.min);
+		const hasMax = typeof range.max === 'number' && Number.isFinite(range.max);
+		if (!hasMin && !hasMax) continue;
+		const raw = rec[key];
+		if (raw === null || raw === undefined || typeof raw !== 'number' || !Number.isFinite(raw)) {
+			return false;
+		}
+		if (hasMin && raw < range.min!) return false;
+		if (hasMax && raw > range.max!) return false;
+	}
+	return true;
+}
 
 export function getSubjectMeta(
 	core: CoreGraph,
@@ -141,7 +210,7 @@ export function sortRows<T extends object>(rows: T[], sortKey: string, sortDir: 
 function buildPatchCvAdditions(
 	core: CoreGraph,
 	patches: Record<string, RuntimeSubjectPatch>,
-	excludeMinor: boolean,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration'>,
 ): Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }> {
 	const add = new Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }>();
 	for (const patch of Object.values(patches)) {
@@ -151,7 +220,7 @@ function buildPatchCvAdditions(
 			const pid = edges[i];
 			const cid = edges[i + 1];
 			const rt = edges[i + 2];
-			if (excludeMinor && rt === MINOR_ROLE_TYPE) continue;
+			if (isExcludedCvRole(rt, filters)) continue;
 			let entry = add.get(pid);
 			if (!entry) {
 				entry = { works: new Set(), chars: new Set(), rows: 0, lead: 0 };
@@ -199,7 +268,7 @@ export function computeCvRanking(
 			const pid = edges[i];
 			const cid = edges[i + 1];
 			const rt = edges[i + 2];
-			if (filters.excludeMinor && rt === MINOR_ROLE_TYPE) continue;
+			if (isExcludedCvRole(rt, filters)) continue;
 
 			const person = getPersonMeta(core, patches, pid);
 			if (!person) continue;
@@ -233,7 +302,8 @@ export function computeCvRanking(
 		}
 	}
 
-	const patchAdd = buildPatchCvAdditions(core, patches, filters.excludeMinor);
+	const patchAdd = buildPatchCvAdditions(core, patches, filters);
+	const dynamicDen = filters.excludeNarration ? getDynamicCvDenMap(core, filters) : null;
 	const allRows: CvRow[] = [];
 
 	for (const [pid, v] of agg.entries()) {
@@ -244,11 +314,12 @@ export function computeCvRanking(
 		if (!matchesSearch(person[0], person[1], filters.search)) continue;
 
 		const den = core.cvDen[String(pid)];
+		const dyn = dynamicDen?.get(pid);
 		const pAdd = patchAdd.get(pid);
-		let aw = den ? (filters.excludeMinor ? den[0] : den[4]) : 0;
-		let ac = den ? (filters.excludeMinor ? den[1] : den[5]) : 0;
-		let ar = den ? (filters.excludeMinor ? den[2] : den[6]) : 0;
-		let al = den ? den[3] : 0;
+		let aw = dyn ? dyn[0] : den ? (filters.excludeMinor ? den[0] : den[4]) : 0;
+		let ac = dyn ? dyn[1] : den ? (filters.excludeMinor ? den[1] : den[5]) : 0;
+		let ar = dyn ? dyn[2] : den ? (filters.excludeMinor ? den[2] : den[6]) : 0;
+		let al = dyn ? dyn[3] : den ? den[3] : 0;
 		if (pAdd) {
 			aw += pAdd.works.size;
 			ac += pAdd.chars.size;
@@ -326,7 +397,8 @@ export function computeCvRanking(
 		});
 	}
 
-	const sorted = sortRows(allRows, filters.sortKey || 'avg', filters.sortDir);
+	const filteredRows = allRows.filter((row) => matchesMetricFilters(row, filters.metricFilters));
+	const sorted = sortRows(filteredRows, filters.sortKey || 'avg', filters.sortDir);
 	const limit = (arr: CvRow[]) => (filters.topN > 0 ? arr.slice(0, filters.topN) : arr);
 
 	const female = limit(sorted.filter((r) => r.gender === 'f'));
@@ -494,7 +566,8 @@ export function computeStaffRanking(
 		});
 	}
 
-	const sorted = sortRows(rows, filters.sortKey || 'sw', filters.sortDir);
+	const filteredRows = rows.filter((row) => matchesMetricFilters(row, filters.metricFilters));
+	const sorted = sortRows(filteredRows, filters.sortKey || 'sw', filters.sortDir);
 	const limited = filters.topN > 0 ? sorted.slice(0, filters.topN) : sorted;
 
 	return {
@@ -555,7 +628,7 @@ export function getDrilldown(
 					if (edges[i] !== entityId) continue;
 					const cid = edges[i + 1];
 					const rt = edges[i + 2];
-					if (filters.excludeMinor && rt === MINOR_ROLE_TYPE) continue;
+					if (isExcludedCvRole(rt, filters)) continue;
 					const cname = chars?.characters[String(cid)] ?? patches[sidKey]?.characters?.[String(cid)] ?? `#${cid}`;
 					roles.push({ characterId: cid, characterName: cname, roleType: rt });
 				}

@@ -112,11 +112,17 @@ export interface UserCollectionItem {
 	siteScore: number;
 }
 
+export interface MetricRange {
+	min?: number | null;
+	max?: number | null;
+}
+
 export interface QueryFilters {
 	tab: TabKey;
 	collectionTypes: number[];
 	minWorks: number;
 	excludeMinor: boolean;
+	excludeNarration: boolean;
 	seiyuOnly: boolean;
 	genderMode: GenderMode;
 	yearFrom: number | null;
@@ -128,6 +134,7 @@ export interface QueryFilters {
 	sortKey: string;
 	sortDir: SortDir;
 	preferPatch?: boolean;
+	metricFilters?: Record<string, MetricRange>;
 }
 
 export interface CvRow {

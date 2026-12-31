@@ -65,6 +65,7 @@ function createAppState() {
 		collectionTypes: [2],
 		minWorks: 5,
 		excludeMinor: true,
+		excludeNarration: false,
 		seiyuOnly: true,
 		genderMode: 'split',
 		yearFrom: null,
@@ -75,6 +76,7 @@ function createAppState() {
 		studioPositionIds: [...DEFAULT_STUDIO_PRESET],
 		sortKey: 'avg',
 		sortDir: 'desc',
+		metricFilters: {},
 	});
 
 	let loading = $state(false);
@@ -129,6 +131,7 @@ function createAppState() {
 			tab: filters.tab,
 			minWorks: filters.minWorks,
 			excludeMinor: filters.excludeMinor,
+			excludeNarration: filters.excludeNarration,
 			genderMode: filters.genderMode,
 			topN: filters.topN,
 			sortKey: filters.sortKey,
@@ -467,6 +470,31 @@ function createAppState() {
 		void recompute();
 	}
 
+	function setMetricFilter(key: string, bound: 'min' | 'max', value: number | null) {
+		if (loading) return;
+		const current = { ...(filters.metricFilters ?? {}) };
+		const nextRange = { ...(current[key] ?? {}) };
+		if (value === null || !Number.isFinite(value)) {
+			delete nextRange[bound];
+		} else {
+			nextRange[bound] = value;
+		}
+		if (nextRange.min === undefined && nextRange.max === undefined) {
+			delete current[key];
+		} else {
+			current[key] = nextRange;
+		}
+		filters.metricFilters = current;
+		void recompute();
+	}
+
+	function resetMetricFilters() {
+		if (loading) return;
+		filters.minWorks = collections.length > 0 && collections.length < 20 ? 1 : 5;
+		filters.metricFilters = {};
+		void recompute();
+	}
+
 	async function openDrilldown(entityId: number) {
 		if (!coreLoaded || loading) return;
 		drawerOpen = true;
@@ -530,6 +558,7 @@ function createAppState() {
 		filters.tab = urlState.tab;
 		if (urlState.minWorks !== undefined) filters.minWorks = urlState.minWorks;
 		if (urlState.excludeMinor !== undefined) filters.excludeMinor = urlState.excludeMinor;
+		if (urlState.excludeNarration !== undefined) filters.excludeNarration = urlState.excludeNarration;
 		if (urlState.genderMode) filters.genderMode = urlState.genderMode;
 		if (urlState.topN !== undefined) filters.topN = urlState.topN;
 		if (urlState.sortKey) filters.sortKey = urlState.sortKey;
@@ -615,6 +644,8 @@ function createAppState() {
 		toggleCollectionType,
 		setGenderMode,
 		setPositionIds,
+		setMetricFilter,
+		resetMetricFilters,
 		openDrilldown,
 		closeDrawer,
 		clearCache,
