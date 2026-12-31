@@ -53,6 +53,7 @@
 	"filter_top_all": "All",
 	"filter_exclude_minor": "Exclude minor roles",
 	"filter_exclude_narration": "Exclude narration",
+	"filter_exclude_cameo": "Exclude cameo",
 	"filter_seiyu_only": "Seiyu career only",
 	"filter_collection_btn": "Status: {summary}",
 	"filter_collection_multi": "{first} ({count})",

@@ -149,6 +149,7 @@ export interface UrlState {
 	minWorks?: number;
 	excludeMinor?: boolean;
 	excludeNarration?: boolean;
+	excludeCameo?: boolean;
 	genderMode?: 'split' | 'all' | 'female' | 'male';
 	topN?: number;
 	sortKey?: string;
@@ -167,6 +168,8 @@ export function parseUrlState(search: string): UrlState {
 	const excludeMinor = minorRaw === '0' ? false : minorRaw === '1' ? true : undefined;
 	const narrationRaw = params.get('narration');
 	const excludeNarration = narrationRaw === '1' ? true : narrationRaw === '0' ? false : undefined;
+	const cameoRaw = params.get('cameo');
+	const excludeCameo = cameoRaw === '1' ? true : cameoRaw === '0' ? false : undefined;
 	const gRaw = params.get('gender');
 	const genderMode = gRaw === 'split' || gRaw === 'all' || gRaw === 'female' || gRaw === 'male' ? gRaw : undefined;
 	const topRaw = params.get('top');
@@ -176,7 +179,19 @@ export function parseUrlState(search: string): UrlState {
 	const sortDir = dirRaw === 'asc' || dirRaw === 'desc' ? dirRaw : undefined;
 	const viewRaw = params.get('view');
 	const view = viewRaw === 'table' || viewRaw === 'cards' ? viewRaw : undefined;
-	return { user, tab, minWorks, excludeMinor, excludeNarration, genderMode, topN, sortKey, sortDir, view };
+	return {
+		user,
+		tab,
+		minWorks,
+		excludeMinor,
+		excludeNarration,
+		excludeCameo,
+		genderMode,
+		topN,
+		sortKey,
+		sortDir,
+		view,
+	};
 }
 
 export function serializeUrlState(state: UrlState): string {
@@ -186,6 +201,7 @@ export function serializeUrlState(state: UrlState): string {
 	if (state.minWorks !== undefined) params.set('min', String(state.minWorks));
 	if (state.excludeMinor === false) params.set('minor', '0');
 	if (state.excludeNarration === true) params.set('narration', '1');
+	if (state.excludeCameo === true) params.set('cameo', '1');
 	if (state.genderMode && state.genderMode !== 'split') params.set('gender', state.genderMode);
 	if (state.topN !== undefined && state.topN !== 100) params.set('top', String(state.topN));
 	if (state.sortKey) params.set('sort', state.sortKey);

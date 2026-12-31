@@ -123,6 +123,7 @@ export interface QueryFilters {
 	minWorks: number;
 	excludeMinor: boolean;
 	excludeNarration: boolean;
+	excludeCameo: boolean;
 	seiyuOnly: boolean;
 	genderMode: GenderMode;
 	yearFrom: number | null;

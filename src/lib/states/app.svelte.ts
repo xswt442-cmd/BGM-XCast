@@ -66,6 +66,7 @@ function createAppState() {
 		minWorks: 5,
 		excludeMinor: true,
 		excludeNarration: false,
+		excludeCameo: false,
 		seiyuOnly: true,
 		genderMode: 'split',
 		yearFrom: null,
@@ -132,6 +133,7 @@ function createAppState() {
 			minWorks: filters.minWorks,
 			excludeMinor: filters.excludeMinor,
 			excludeNarration: filters.excludeNarration,
+			excludeCameo: filters.excludeCameo,
 			genderMode: filters.genderMode,
 			topN: filters.topN,
 			sortKey: filters.sortKey,
@@ -559,6 +561,7 @@ function createAppState() {
 		if (urlState.minWorks !== undefined) filters.minWorks = urlState.minWorks;
 		if (urlState.excludeMinor !== undefined) filters.excludeMinor = urlState.excludeMinor;
 		if (urlState.excludeNarration !== undefined) filters.excludeNarration = urlState.excludeNarration;
+		if (urlState.excludeCameo !== undefined) filters.excludeCameo = urlState.excludeCameo;
 		if (urlState.genderMode) filters.genderMode = urlState.genderMode;
 		if (urlState.topN !== undefined) filters.topN = urlState.topN;
 		if (urlState.sortKey) filters.sortKey = urlState.sortKey;

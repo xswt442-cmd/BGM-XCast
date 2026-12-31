@@ -361,6 +361,29 @@
 				type="button"
 				role="switch"
 				disabled={appState.loading}
+				aria-checked={appState.filters.excludeCameo}
+				data-testid="toggle-exclude-cameo"
+				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
+					.filters.excludeCameo
+					? 'chip-active'
+					: ''}"
+				onclick={() => {
+					appState.filters.excludeCameo = !appState.filters.excludeCameo;
+					void appState.recompute();
+				}}
+			>
+				<span
+					class="{appState.filters.excludeCameo
+						? 'icon-[lucide--check-circle-2]'
+						: 'icon-[lucide--circle]'} h-3.5 w-3.5"
+				></span>
+				<span>{m.filter_exclude_cameo()}</span>
+			</button>
+
+			<button
+				type="button"
+				role="switch"
+				disabled={appState.loading}
 				aria-checked={appState.filters.seiyuOnly}
 				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
 					.filters.seiyuOnly

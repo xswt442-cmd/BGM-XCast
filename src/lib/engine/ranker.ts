@@ -17,13 +17,18 @@ import type {
 	UserSummary,
 } from './types';
 
+export const CAMEO_ROLE_TYPE = 3; // 客串
 export const MINOR_ROLE_TYPE = 4; // 闲角
 export const NARRATION_ROLE_TYPE = 5; // 旁白
 export const LEAD_ROLE_TYPE = 1; // 主角
 
-function isExcludedCvRole(rt: number, filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration'>): boolean {
+function isExcludedCvRole(
+	rt: number,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo'>,
+): boolean {
 	if (filters.excludeMinor && rt === MINOR_ROLE_TYPE) return true;
 	if (filters.excludeNarration && rt === NARRATION_ROLE_TYPE) return true;
+	if (filters.excludeCameo && rt === CAMEO_ROLE_TYPE) return true;
 	return false;
 }
 
@@ -31,9 +36,9 @@ const dynamicCvDenCache = new WeakMap<CoreGraph, Map<string, Map<number, [number
 
 function getDynamicCvDenMap(
 	core: CoreGraph,
-	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration'>,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo'>,
 ): Map<number, [number, number, number, number]> {
-	const key = `${filters.excludeMinor ? 1 : 0}-${filters.excludeNarration ? 1 : 0}`;
+	const key = `${filters.excludeMinor ? 1 : 0}-${filters.excludeNarration ? 1 : 0}-${filters.excludeCameo ? 1 : 0}`;
 	let byKey = dynamicCvDenCache.get(core);
 	if (!byKey) {
 		byKey = new Map();
@@ -210,7 +215,7 @@ export function sortRows<T extends object>(rows: T[], sortKey: string, sortDir: 
 function buildPatchCvAdditions(
 	core: CoreGraph,
 	patches: Record<string, RuntimeSubjectPatch>,
-	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration'>,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo'>,
 ): Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }> {
 	const add = new Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }>();
 	for (const patch of Object.values(patches)) {
@@ -303,7 +308,7 @@ export function computeCvRanking(
 	}
 
 	const patchAdd = buildPatchCvAdditions(core, patches, filters);
-	const dynamicDen = filters.excludeNarration ? getDynamicCvDenMap(core, filters) : null;
+	const dynamicDen = filters.excludeNarration || filters.excludeCameo ? getDynamicCvDenMap(core, filters) : null;
 	const allRows: CvRow[] = [];
 
 	for (const [pid, v] of agg.entries()) {
