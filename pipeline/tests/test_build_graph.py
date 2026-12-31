@@ -61,6 +61,36 @@ class TestBuildGraph(unittest.TestCase):
         # Character dictionary populated
         self.assertEqual(chars["characters"]["1"], "ルルーシュ・ランペルージ")
         self.assertNotIn("99999", chars["characters"])
+        # Sparse cvDub sidecar present as dict (empty for fixture with only type=0 edges)
+        self.assertIsInstance(core["cvDub"], dict)
+        self.assertEqual(core["cvDub"], {})
+
+    def test_build_exports_sparse_cv_dub_types(self):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("subject.jsonlines", json.dumps({"id": 1, "type": 2, "name": "A", "name_cn": "A", "date": "2020-01-01", "score": 8.0}) + "\n")
+            zf.writestr("subject-characters.jsonlines", json.dumps({"subject_id": 1, "character_id": 10, "type": 1}) + "\n")
+            zf.writestr(
+                "person-characters.jsonlines",
+                "\n".join([
+                    json.dumps({"subject_id": 1, "person_id": 100, "character_id": 10, "type": 0}),
+                    json.dumps({"subject_id": 1, "person_id": 200, "character_id": 10, "type": 3}),
+                ]) + "\n",
+            )
+            zf.writestr("subject-persons.jsonlines", "")
+            zf.writestr(
+                "person.jsonlines",
+                "\n".join([
+                    json.dumps({"id": 100, "type": 1, "name": "JP", "career": ["seiyu"], "infobox": ""}),
+                    json.dumps({"id": 200, "type": 1, "name": "CN", "career": ["seiyu"], "infobox": ""}),
+                ]) + "\n",
+            )
+            zf.writestr("character.jsonlines", json.dumps({"id": 10, "name": "Char"}) + "\n")
+
+        with zipfile.ZipFile(io.BytesIO(buf.getvalue())) as zf:
+            _, core, _, _ = build_graph.build_from_zip(zf, "anime", self.positions, "dub-v1", "dub", "def")
+
+        self.assertEqual(core["cvDub"], {"1": [0, 3]})
 
 
 if __name__ == "__main__":

@@ -129,6 +129,7 @@ def build_from_zip(
 
     # 3. Person-Characters: deduplicate (sid, pid, cid), join role type, pre-aggregate CV denominators
     cv_edges: dict[str, list[int]] = collections.defaultdict(list)
+    cv_dub_all: dict[str, list[int]] = collections.defaultdict(list)
     cv_pids: set[int] = set()
     used_cids: set[int] = set()
     seen_pc: set[tuple[int, int, int]] = set()
@@ -153,8 +154,11 @@ def build_from_zip(
             rt = sc_role.get((sid, cid), 0)
             if rt <= 0:
                 continue
+            dub_type = int(o.get("type") or 0)
             seen_pc.add(key)
-            cv_edges[str(sid)].extend([pid, cid, rt])
+            sid_key = str(sid)
+            cv_edges[sid_key].extend([pid, cid, rt])
+            cv_dub_all[sid_key].append(dub_type)
             cv_pids.add(pid)
             used_cids.add(cid)
             cv_edge_count += 1
@@ -169,6 +173,11 @@ def build_from_zip(
                 st[2] += 1
                 if rt == LEAD_ROLE_TYPE:
                     st[3] += 1
+
+    # Sparse dub-type sidecar: only include subjects with at least one non-zero dub type.
+    cv_dub: dict[str, list[int]] = {
+        sid_key: dubs for sid_key, dubs in cv_dub_all.items() if any(dubs)
+    }
 
     cv_den: dict[str, list[int]] = {
         str(pid): [len(st[0]), len(st[1]), st[2], st[3], len(st[4]), len(st[5]), st[6]]
@@ -267,6 +276,7 @@ def build_from_zip(
         "persons": persons,
         "cvDen": cv_den,
         "cvEdges": dict(cv_edges),
+        "cvDub": cv_dub,
     }
     staff_payload = {
         "version": version,
