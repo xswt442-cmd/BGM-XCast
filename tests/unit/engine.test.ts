@@ -91,6 +91,7 @@ const baseFilters = (overrides: Partial<QueryFilters> = {}): QueryFilters => ({
 	minWorks: 1,
 	excludeMinor: true,
 	excludeNarration: false,
+	excludeCameo: false,
 	seiyuOnly: true,
 	genderMode: 'split',
 	yearFrom: null,
@@ -272,6 +273,33 @@ describe('ranking engine', () => {
 			baseFilters({ excludeNarration: true }),
 			4232,
 		)!;
+		expect(dd.works.some((w) => w.subjectId === 18635)).toBe(false);
+	});
+
+	it('excludes cameo roles (roleType=3) from numerator, denominator, and drilldown', () => {
+		const cameoCore: CoreGraph = {
+			...core,
+			cvDen: {
+				...core.cvDen,
+				'4232': [3, 3, 3, 2, 3, 3, 3],
+			},
+			cvEdges: {
+				...core.cvEdges,
+				'18635': [4765, 5, 2, 4232, 7, 3],
+			},
+		};
+		const withCameo = computeRanking(cameoCore, staff, {}, collections, baseFilters({ excludeCameo: false }));
+		expect(withCameo.kind).toBe('cv');
+		if (withCameo.kind !== 'cv') return;
+		expect(withCameo.male.find((r) => r.id === 4232)?.sw).toBe(3);
+
+		const noCameo = computeRanking(cameoCore, staff, {}, collections, baseFilters({ excludeCameo: true }));
+		expect(noCameo.kind).toBe('cv');
+		if (noCameo.kind !== 'cv') return;
+		const kamiya = noCameo.male.find((r) => r.id === 4232)!;
+		expect(kamiya.sw).toBe(2);
+		expect(kamiya.aw).toBe(2);
+		const dd = getDrilldown(cameoCore, staff, chars, {}, collections, baseFilters({ excludeCameo: true }), 4232)!;
 		expect(dd.works.some((w) => w.subjectId === 18635)).toBe(false);
 	});
 
