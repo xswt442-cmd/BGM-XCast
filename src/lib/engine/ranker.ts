@@ -21,14 +21,18 @@ export const CAMEO_ROLE_TYPE = 3; // 客串
 export const MINOR_ROLE_TYPE = 4; // 闲角
 export const NARRATION_ROLE_TYPE = 5; // 旁白
 export const LEAD_ROLE_TYPE = 1; // 主角
+/** Non-Japanese dub types from bangumi/Archive person-characters.type: 1=yue, 3=zh, 5=en, 6=ko */
+export const NON_JP_DUB_TYPES = new Set([1, 3, 5, 6]);
 
-function isExcludedCvRole(
+function isExcludedCvEdge(
 	rt: number,
-	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo'>,
+	dubType: number,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo' | 'excludeNonJpDub'>,
 ): boolean {
 	if (filters.excludeMinor && rt === MINOR_ROLE_TYPE) return true;
 	if (filters.excludeNarration && rt === NARRATION_ROLE_TYPE) return true;
 	if (filters.excludeCameo && rt === CAMEO_ROLE_TYPE) return true;
+	if (filters.excludeNonJpDub && NON_JP_DUB_TYPES.has(dubType)) return true;
 	return false;
 }
 
@@ -36,9 +40,9 @@ const dynamicCvDenCache = new WeakMap<CoreGraph, Map<string, Map<number, [number
 
 function getDynamicCvDenMap(
 	core: CoreGraph,
-	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo'>,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo' | 'excludeNonJpDub'>,
 ): Map<number, [number, number, number, number]> {
-	const key = `${filters.excludeMinor ? 1 : 0}-${filters.excludeNarration ? 1 : 0}-${filters.excludeCameo ? 1 : 0}`;
+	const key = `${filters.excludeMinor ? 1 : 0}-${filters.excludeNarration ? 1 : 0}-${filters.excludeCameo ? 1 : 0}-${filters.excludeNonJpDub ? 1 : 0}`;
 	let byKey = dynamicCvDenCache.get(core);
 	if (!byKey) {
 		byKey = new Map();
@@ -50,11 +54,13 @@ function getDynamicCvDenMap(
 	const acc = new Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }>();
 	for (const [sidKey, edges] of Object.entries(core.cvEdges)) {
 		const sid = Number(sidKey);
+		const dubs = core.cvDub?.[sidKey];
 		for (let i = 0; i < edges.length; i += 3) {
 			const pid = edges[i];
 			const cid = edges[i + 1];
 			const rt = edges[i + 2];
-			if (isExcludedCvRole(rt, filters)) continue;
+			const dubType = dubs ? (dubs[i / 3] ?? 0) : 0;
+			if (isExcludedCvEdge(rt, dubType, filters)) continue;
 			let entry = acc.get(pid);
 			if (!entry) {
 				entry = { works: new Set(), chars: new Set(), rows: 0, lead: 0 };
@@ -215,7 +221,7 @@ export function sortRows<T extends object>(rows: T[], sortKey: string, sortDir: 
 function buildPatchCvAdditions(
 	core: CoreGraph,
 	patches: Record<string, RuntimeSubjectPatch>,
-	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo'>,
+	filters: Pick<QueryFilters, 'excludeMinor' | 'excludeNarration' | 'excludeCameo' | 'excludeNonJpDub'>,
 ): Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }> {
 	const add = new Map<number, { works: Set<number>; chars: Set<number>; rows: number; lead: number }>();
 	for (const patch of Object.values(patches)) {
@@ -225,7 +231,7 @@ function buildPatchCvAdditions(
 			const pid = edges[i];
 			const cid = edges[i + 1];
 			const rt = edges[i + 2];
-			if (isExcludedCvRole(rt, filters)) continue;
+			if (isExcludedCvEdge(rt, 0, filters)) continue;
 			let entry = add.get(pid);
 			if (!entry) {
 				entry = { works: new Set(), chars: new Set(), rows: 0, lead: 0 };
@@ -262,9 +268,9 @@ export function computeCvRanking(
 
 	for (const item of matched) {
 		const sidKey = String(item.subjectId);
-		const edges = filters.preferPatch
-			? (patches[sidKey]?.cvEdges ?? core.cvEdges[sidKey])
-			: (core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges);
+		const usePatchEdges = Boolean(filters.preferPatch && patches[sidKey]?.cvEdges);
+		const edges = usePatchEdges ? patches[sidKey]?.cvEdges : (core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges);
+		const dubs = !usePatchEdges && core.cvEdges[sidKey] ? core.cvDub?.[sidKey] : undefined;
 		if (!edges || edges.length === 0) continue;
 		const meta = getSubjectMeta(core, patches, item);
 		const siteScore = meta[3] > 0 ? meta[3] : item.siteScore > 0 ? item.siteScore : 0;
@@ -273,7 +279,8 @@ export function computeCvRanking(
 			const pid = edges[i];
 			const cid = edges[i + 1];
 			const rt = edges[i + 2];
-			if (isExcludedCvRole(rt, filters)) continue;
+			const dubType = dubs ? (dubs[i / 3] ?? 0) : 0;
+			if (isExcludedCvEdge(rt, dubType, filters)) continue;
 
 			const person = getPersonMeta(core, patches, pid);
 			if (!person) continue;
@@ -308,7 +315,10 @@ export function computeCvRanking(
 	}
 
 	const patchAdd = buildPatchCvAdditions(core, patches, filters);
-	const dynamicDen = filters.excludeNarration || filters.excludeCameo ? getDynamicCvDenMap(core, filters) : null;
+	const dynamicDen =
+		filters.excludeNarration || filters.excludeCameo || filters.excludeNonJpDub
+			? getDynamicCvDenMap(core, filters)
+			: null;
 	const allRows: CvRow[] = [];
 
 	for (const [pid, v] of agg.entries()) {
@@ -625,15 +635,16 @@ export function getDrilldown(
 		const roles: DrilldownRole[] = [];
 
 		if (filters.tab === 'cv') {
-			const edges = filters.preferPatch
-				? (patches[sidKey]?.cvEdges ?? core.cvEdges[sidKey])
-				: (core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges);
+			const usePatchEdges = Boolean(filters.preferPatch && patches[sidKey]?.cvEdges);
+			const edges = usePatchEdges ? patches[sidKey]?.cvEdges : (core.cvEdges[sidKey] ?? patches[sidKey]?.cvEdges);
+			const dubs = !usePatchEdges && core.cvEdges[sidKey] ? core.cvDub?.[sidKey] : undefined;
 			if (edges) {
 				for (let i = 0; i < edges.length; i += 3) {
 					if (edges[i] !== entityId) continue;
 					const cid = edges[i + 1];
 					const rt = edges[i + 2];
-					if (isExcludedCvRole(rt, filters)) continue;
+					const dubType = dubs ? (dubs[i / 3] ?? 0) : 0;
+					if (isExcludedCvEdge(rt, dubType, filters)) continue;
 					const cname = chars?.characters[String(cid)] ?? patches[sidKey]?.characters?.[String(cid)] ?? `#${cid}`;
 					roles.push({ characterId: cid, characterName: cname, roleType: rt });
 				}

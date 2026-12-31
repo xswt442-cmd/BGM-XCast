@@ -54,6 +54,7 @@
 	"filter_exclude_minor": "排除闲角",
 	"filter_exclude_narration": "排除旁白",
 	"filter_exclude_cameo": "排除客串",
+	"filter_exclude_non_jp": "排除非日配",
 	"filter_seiyu_only": "仅声优职业",
 	"filter_collection_btn": "收藏：{summary}",
 	"filter_collection_multi": "{first} 等 {count} 项",

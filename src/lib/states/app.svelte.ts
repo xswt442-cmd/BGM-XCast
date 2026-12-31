@@ -67,6 +67,7 @@ function createAppState() {
 		excludeMinor: true,
 		excludeNarration: false,
 		excludeCameo: false,
+		excludeNonJpDub: false,
 		seiyuOnly: true,
 		genderMode: 'split',
 		yearFrom: null,
@@ -134,6 +135,7 @@ function createAppState() {
 			excludeMinor: filters.excludeMinor,
 			excludeNarration: filters.excludeNarration,
 			excludeCameo: filters.excludeCameo,
+			excludeNonJpDub: filters.excludeNonJpDub,
 			genderMode: filters.genderMode,
 			topN: filters.topN,
 			sortKey: filters.sortKey,
@@ -562,6 +564,7 @@ function createAppState() {
 		if (urlState.excludeMinor !== undefined) filters.excludeMinor = urlState.excludeMinor;
 		if (urlState.excludeNarration !== undefined) filters.excludeNarration = urlState.excludeNarration;
 		if (urlState.excludeCameo !== undefined) filters.excludeCameo = urlState.excludeCameo;
+		if (urlState.excludeNonJpDub !== undefined) filters.excludeNonJpDub = urlState.excludeNonJpDub;
 		if (urlState.genderMode) filters.genderMode = urlState.genderMode;
 		if (urlState.topN !== undefined) filters.topN = urlState.topN;
 		if (urlState.sortKey) filters.sortKey = urlState.sortKey;

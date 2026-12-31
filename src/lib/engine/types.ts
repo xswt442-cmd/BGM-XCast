@@ -68,6 +68,8 @@ export interface CoreGraph {
 	cvDen: Record<string, CvDenTuple>;
 	/** Flat triples per subject_id: [pid, cid, roleType, ...] */
 	cvEdges: Record<string, number[]>;
+	/** Sparse parallel dub types per subject_id (0=default, 1=yue, 2=live, 3=zh, 4=ja, 5=en, 6=ko) */
+	cvDub?: Record<string, number[]>;
 }
 
 export interface StaffGraph {
@@ -124,6 +126,7 @@ export interface QueryFilters {
 	excludeMinor: boolean;
 	excludeNarration: boolean;
 	excludeCameo: boolean;
+	excludeNonJpDub: boolean;
 	seiyuOnly: boolean;
 	genderMode: GenderMode;
 	yearFrom: number | null;

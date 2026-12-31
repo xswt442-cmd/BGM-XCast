@@ -150,6 +150,7 @@ export interface UrlState {
 	excludeMinor?: boolean;
 	excludeNarration?: boolean;
 	excludeCameo?: boolean;
+	excludeNonJpDub?: boolean;
 	genderMode?: 'split' | 'all' | 'female' | 'male';
 	topN?: number;
 	sortKey?: string;
@@ -170,6 +171,8 @@ export function parseUrlState(search: string): UrlState {
 	const excludeNarration = narrationRaw === '1' ? true : narrationRaw === '0' ? false : undefined;
 	const cameoRaw = params.get('cameo');
 	const excludeCameo = cameoRaw === '1' ? true : cameoRaw === '0' ? false : undefined;
+	const nonJpRaw = params.get('nonjp');
+	const excludeNonJpDub = nonJpRaw === '1' ? true : nonJpRaw === '0' ? false : undefined;
 	const gRaw = params.get('gender');
 	const genderMode = gRaw === 'split' || gRaw === 'all' || gRaw === 'female' || gRaw === 'male' ? gRaw : undefined;
 	const topRaw = params.get('top');
@@ -186,6 +189,7 @@ export function parseUrlState(search: string): UrlState {
 		excludeMinor,
 		excludeNarration,
 		excludeCameo,
+		excludeNonJpDub,
 		genderMode,
 		topN,
 		sortKey,
@@ -202,6 +206,7 @@ export function serializeUrlState(state: UrlState): string {
 	if (state.excludeMinor === false) params.set('minor', '0');
 	if (state.excludeNarration === true) params.set('narration', '1');
 	if (state.excludeCameo === true) params.set('cameo', '1');
+	if (state.excludeNonJpDub === true) params.set('nonjp', '1');
 	if (state.genderMode && state.genderMode !== 'split') params.set('gender', state.genderMode);
 	if (state.topN !== undefined && state.topN !== 100) params.set('top', String(state.topN));
 	if (state.sortKey) params.set('sort', state.sortKey);
