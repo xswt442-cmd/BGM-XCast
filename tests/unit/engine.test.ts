@@ -90,6 +90,7 @@ const baseFilters = (overrides: Partial<QueryFilters> = {}): QueryFilters => ({
 	collectionTypes: [2],
 	minWorks: 1,
 	excludeMinor: true,
+	excludeNarration: false,
 	seiyuOnly: true,
 	genderMode: 'split',
 	yearFrom: null,
@@ -230,5 +231,72 @@ describe('ranking engine', () => {
 		];
 		expect(sortRows(items, 'score', 'desc').map((x) => x.name)).toEqual(['C', 'B', 'A']);
 		expect(sortRows(items, 'score', 'asc').map((x) => x.name)).toEqual(['B', 'C', 'A']);
+	});
+
+	it('excludes narration roles (roleType=5) from both numerator, denominator, and drilldown', () => {
+		const narrationCore: CoreGraph = {
+			...core,
+			cvDen: {
+				...core.cvDen,
+				// Includes roleType=5 row on subject 18635 for 4232
+				'4232': [3, 3, 3, 2, 3, 3, 3],
+			},
+			cvEdges: {
+				...core.cvEdges,
+				'18635': [4765, 5, 2, 4232, 6, 5],
+			},
+		};
+		const withNarr = computeRanking(narrationCore, staff, {}, collections, baseFilters({ excludeNarration: false }));
+		expect(withNarr.kind).toBe('cv');
+		if (withNarr.kind !== 'cv') return;
+		expect(withNarr.male.find((r) => r.id === 4232)?.sw).toBe(3);
+		expect(withNarr.male.find((r) => r.id === 4232)?.aw).toBe(3);
+
+		const noNarr = computeRanking(narrationCore, staff, {}, collections, baseFilters({ excludeNarration: true }));
+		expect(noNarr.kind).toBe('cv');
+		if (noNarr.kind !== 'cv') return;
+		const kamiya = noNarr.male.find((r) => r.id === 4232)!;
+		expect(kamiya.sw).toBe(2);
+		expect(kamiya.aw).toBe(2);
+		expect(kamiya.sc).toBe(2);
+		expect(kamiya.ac).toBe(2);
+		expect(kamiya.sr).toBe(2);
+		expect(kamiya.ar).toBe(2);
+
+		const dd = getDrilldown(
+			narrationCore,
+			staff,
+			chars,
+			{},
+			collections,
+			baseFilters({ excludeNarration: true }),
+			4232,
+		)!;
+		expect(dd.works.some((w) => w.subjectId === 18635)).toBe(false);
+	});
+
+	it('applies stackable metric range filters for CV and staff rows', () => {
+		const cvRes = computeRanking(
+			core,
+			staff,
+			{},
+			collections,
+			baseFilters({ metricFilters: { avgRate: { min: 8.5 } } }),
+		);
+		expect(cvRes.kind).toBe('cv');
+		if (cvRes.kind !== 'cv') return;
+		expect(cvRes.female).toHaveLength(0); // 7.5 < 8.5
+		expect(cvRes.male.map((r) => r.id)).toEqual([4232]); // 9.5 >= 8.5
+
+		const staffRes = computeRanking(
+			core,
+			staff,
+			{},
+			collections,
+			baseFilters({ tab: 'studio', studioPositionIds: [67], metricFilters: { sw: { max: 1 } } }),
+		);
+		expect(staffRes.kind).toBe('studio');
+		if (staffRes.kind !== 'studio') return;
+		expect(staffRes.rows).toHaveLength(0); // 2001 has sw=2 > max 1
 	});
 });

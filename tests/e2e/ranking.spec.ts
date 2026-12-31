@@ -62,8 +62,27 @@ test('queries user, switches dimensions, toggles minor filter, opens drilldown, 
 	await expect(page.getByTestId('row-4765')).toBeVisible();
 	await expect(page.getByTestId('row-30858')).toBeVisible();
 
-	// Toggle exclude minor roles
+	// Toggle exclude minor roles & narration roles
 	await page.getByTestId('toggle-exclude-minor').click();
+	await expect(page.getByTestId('row-4765')).toBeVisible();
+	await page.getByTestId('toggle-exclude-narration').click();
+	await expect(page).toHaveURL(/narration=1/);
+	await expect(page.getByTestId('row-4765')).toBeVisible();
+
+	// Collection status multi-select popover
+	await page.getByTestId('collection-trigger').click();
+	await page.getByTestId('coll-opt-3').click();
+	await expect(page.getByTestId('collection-trigger')).toContainText('2');
+	await page.getByTestId('coll-opt-3').click();
+	await page.keyboard.press('Escape');
+
+	// Metric range filter popover (stackable filter + reset)
+	await page.getByTestId('metrics-trigger').click();
+	await page.getByTestId('metric-min-avgRate').fill('10');
+	await page.getByTestId('metric-min-avgRate').blur();
+	await expect(page.getByTestId('metrics-trigger')).toContainText('·');
+	await page.getByTestId('metrics-reset').click();
+	await page.keyboard.press('Escape');
 	await expect(page.getByTestId('row-4765')).toBeVisible();
 
 	// Sort by avgRate (female section header in split mode)
