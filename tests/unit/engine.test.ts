@@ -92,6 +92,7 @@ const baseFilters = (overrides: Partial<QueryFilters> = {}): QueryFilters => ({
 	excludeMinor: true,
 	excludeNarration: false,
 	excludeCameo: false,
+	excludeNonJpDub: false,
 	seiyuOnly: true,
 	genderMode: 'split',
 	yearFrom: null,
@@ -300,6 +301,37 @@ describe('ranking engine', () => {
 		expect(kamiya.sw).toBe(2);
 		expect(kamiya.aw).toBe(2);
 		const dd = getDrilldown(cameoCore, staff, chars, {}, collections, baseFilters({ excludeCameo: true }), 4232)!;
+		expect(dd.works.some((w) => w.subjectId === 18635)).toBe(false);
+	});
+
+	it('excludes non-JP dub types (1=yue, 3=zh, 5=en, 6=ko) while keeping default(0) and JP dub(4)', () => {
+		const dubCore: CoreGraph = {
+			...core,
+			cvDen: {
+				...core.cvDen,
+				'4232': [3, 3, 3, 2, 3, 3, 3],
+			},
+			cvEdges: {
+				...core.cvEdges,
+				'18635': [4765, 5, 2, 4232, 7, 1],
+			},
+			cvDub: {
+				// 4765 -> 4 (JP dub kept), 4232 -> 3 (CN dub excluded)
+				'18635': [4, 3],
+			},
+		};
+		const withDub = computeRanking(dubCore, staff, {}, collections, baseFilters({ excludeNonJpDub: false }));
+		expect(withDub.kind).toBe('cv');
+		if (withDub.kind !== 'cv') return;
+		expect(withDub.male.find((r) => r.id === 4232)?.sw).toBe(3);
+
+		const jpOnly = computeRanking(dubCore, staff, {}, collections, baseFilters({ excludeNonJpDub: true }));
+		expect(jpOnly.kind).toBe('cv');
+		if (jpOnly.kind !== 'cv') return;
+		expect(jpOnly.female.find((r) => r.id === 4765)?.sw).toBe(2); // type 4 kept
+		expect(jpOnly.male.find((r) => r.id === 4232)?.sw).toBe(2); // type 3 excluded
+		expect(jpOnly.male.find((r) => r.id === 4232)?.aw).toBe(2);
+		const dd = getDrilldown(dubCore, staff, chars, {}, collections, baseFilters({ excludeNonJpDub: true }), 4232)!;
 		expect(dd.works.some((w) => w.subjectId === 18635)).toBe(false);
 	});
 

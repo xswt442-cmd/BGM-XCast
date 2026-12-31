@@ -71,6 +71,9 @@ test('queries user, switches dimensions, toggles minor filter, opens drilldown, 
 	await page.getByTestId('toggle-exclude-cameo').click();
 	await expect(page).toHaveURL(/cameo=1/);
 	await expect(page.getByTestId('row-4765')).toBeVisible();
+	await page.getByTestId('toggle-exclude-non-jp').click();
+	await expect(page).toHaveURL(/nonjp=1/);
+	await expect(page.getByTestId('row-4765')).toBeVisible();
 
 	// Collection status multi-select popover
 	await page.getByTestId('collection-trigger').click();
