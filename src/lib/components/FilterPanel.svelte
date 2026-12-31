@@ -48,6 +48,65 @@
 
 	const topNOpts = [50, 100, 200, 0];
 
+	interface MetricField {
+		key: string;
+		label: () => string;
+		step: string;
+		suffix?: string;
+	}
+
+	const cvMetricFields: MetricField[] = [
+		{ key: 'avg', label: () => m.col_composite(), step: '0.1', suffix: '%' },
+		{ key: 'r1', label: () => m.col_work_rate(), step: '0.1', suffix: '%' },
+		{ key: 'r2', label: () => m.col_char_rate(), step: '0.1', suffix: '%' },
+		{ key: 'r3', label: () => m.col_row_rate(), step: '0.1', suffix: '%' },
+		{ key: 'r4', label: () => m.col_lead_rate(), step: '0.1', suffix: '%' },
+		{ key: 'avgRate', label: () => m.col_avg_rate(), step: '0.1' },
+		{ key: 'avgRateLead', label: () => m.col_avg_lead(), step: '0.1' },
+		{ key: 'avgRateNon', label: () => m.col_avg_non(), step: '0.1' },
+		{ key: 'scoreDiff', label: () => m.col_diff(), step: '0.1' },
+		{ key: 'aw', label: () => m.filter_metric_aw(), step: '1' },
+		{ key: 'sl', label: () => m.filter_metric_sl(), step: '1' },
+		{ key: 'al', label: () => m.filter_metric_al(), step: '1' },
+	];
+
+	const staffMetricFields: MetricField[] = [
+		{ key: 'r1', label: () => m.col_work_rate(), step: '0.1', suffix: '%' },
+		{ key: 'aw', label: () => m.filter_metric_aw(), step: '1' },
+		{ key: 'roles', label: () => m.col_roles(), step: '1' },
+		{ key: 'avgRate', label: () => m.col_avg_rate(), step: '0.1' },
+		{ key: 'siteAvg', label: () => m.col_site_avg(), step: '0.1' },
+		{ key: 'scoreDiff', label: () => m.col_diff(), step: '0.1' },
+	];
+
+	const metricFields = $derived(appState.filters.tab === 'cv' ? cvMetricFields : staffMetricFields);
+
+	const collectionSummary = $derived.by(() => {
+		const ids = appState.filters.collectionTypes;
+		const labels = collectionOpts.filter((o) => ids.includes(o.id)).map((o) => o.label());
+		if (labels.length === 0) return '';
+		if (labels.length === 1) return labels[0];
+		return m.filter_collection_multi({ first: labels[0], count: labels.length });
+	});
+
+	const activeMetricCount = $derived.by(() => {
+		let count = appState.filters.minWorks !== 5 ? 1 : 0;
+		const mf = appState.filters.metricFilters ?? {};
+		for (const range of Object.values(mf)) {
+			if (typeof range?.min === 'number' || typeof range?.max === 'number') {
+				count += 1;
+			}
+		}
+		return count;
+	});
+
+	function parseMetricInput(raw: string): number | null {
+		const trimmed = raw.trim();
+		if (!trimmed) return null;
+		const num = Number(trimmed);
+		return Number.isFinite(num) ? num : null;
+	}
+
 	const activePositions = $derived(
 		appState.filters.tab === 'studio' ? appState.filters.studioPositionIds : appState.filters.positionIds,
 	);
@@ -279,6 +338,29 @@
 				type="button"
 				role="switch"
 				disabled={appState.loading}
+				aria-checked={appState.filters.excludeNarration}
+				data-testid="toggle-exclude-narration"
+				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
+					.filters.excludeNarration
+					? 'chip-active'
+					: ''}"
+				onclick={() => {
+					appState.filters.excludeNarration = !appState.filters.excludeNarration;
+					void appState.recompute();
+				}}
+			>
+				<span
+					class="{appState.filters.excludeNarration
+						? 'icon-[lucide--check-circle-2]'
+						: 'icon-[lucide--circle]'} h-3.5 w-3.5"
+				></span>
+				<span>{m.filter_exclude_narration()}</span>
+			</button>
+
+			<button
+				type="button"
+				role="switch"
+				disabled={appState.loading}
 				aria-checked={appState.filters.seiyuOnly}
 				class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState
 					.filters.seiyuOnly
@@ -396,38 +478,140 @@
 	{/if}
 
 	<!-- Shared filters -->
-	<div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t pt-3 text-xs" style="border-color: var(--border);">
-		<div class="flex flex-wrap items-center gap-1.5">
-			<span style="color: var(--fg-muted);">{m.filter_collection()}:</span>
-			{#each collectionOpts as opt (opt.id)}
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t pt-3 text-xs" style="border-color: var(--border);">
+		<Popover align="left" widthClass="w-52">
+			{#snippet trigger({ toggle, open })}
 				<button
 					type="button"
 					disabled={appState.loading}
-					class="chip rounded-full px-2.5 py-0.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {appState.filters.collectionTypes.includes(
-						opt.id,
-					)
+					data-testid="collection-trigger"
+					class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {open
 						? 'chip-active'
 						: ''}"
-					onclick={() => appState.toggleCollectionType(opt.id)}
+					onclick={toggle}
 				>
-					{opt.label()}
+					<span class="icon-[lucide--bookmark] h-3.5 w-3.5"></span>
+					<span>{m.filter_collection_btn({ summary: collectionSummary })}</span>
+					<span class="icon-[lucide--chevron-down] h-3 w-3 opacity-60"></span>
 				</button>
-			{/each}
-		</div>
+			{/snippet}
+			{#snippet content()}
+				<div class="space-y-0.5 p-1">
+					{#each collectionOpts as opt (opt.id)}
+						<button
+							type="button"
+							data-testid={`coll-opt-${opt.id}`}
+							class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs cursor-pointer transition hover:bg-[var(--surface-subtle)]"
+							style="color: {appState.filters.collectionTypes.includes(opt.id)
+								? 'var(--brand)'
+								: 'var(--fg)'}; font-weight: {appState.filters.collectionTypes.includes(opt.id) ? '600' : '400'};"
+							onclick={() => appState.toggleCollectionType(opt.id)}
+						>
+							<span>{opt.label()}</span>
+							<span
+								class="{appState.filters.collectionTypes.includes(opt.id)
+									? 'icon-[lucide--check-circle-2]'
+									: 'icon-[lucide--circle]'} h-3.5 w-3.5 opacity-80"
+							></span>
+						</button>
+					{/each}
+				</div>
+			{/snippet}
+		</Popover>
 
-		<label class="inline-flex items-center gap-1.5">
-			<span style="color: var(--fg-muted);">{m.filter_min_works()}</span>
-			<input
-				type="number"
-				min="1"
-				max="500"
-				disabled={appState.loading}
-				bind:value={appState.filters.minWorks}
-				onchange={() => void appState.recompute()}
-				class="num w-16 rounded-md border px-2 py-1 text-xs outline-none focus:border-[var(--brand)] disabled:opacity-50 disabled:cursor-not-allowed"
-				style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
-			/>
-		</label>
+		<Popover align="left" widthClass="w-[340px]">
+			{#snippet trigger({ toggle, open })}
+				<button
+					type="button"
+					disabled={appState.loading}
+					data-testid="metrics-trigger"
+					class="chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed {open ||
+					activeMetricCount > 0
+						? 'chip-cyan-active'
+						: ''}"
+					onclick={toggle}
+				>
+					<span class="icon-[lucide--sliders-horizontal] h-3.5 w-3.5"></span>
+					<span>
+						{m.filter_metrics_btn()}{activeMetricCount > 0 ? ` · ${activeMetricCount}` : ''}
+					</span>
+					<span class="icon-[lucide--chevron-down] h-3 w-3 opacity-60"></span>
+				</button>
+			{/snippet}
+			{#snippet content()}
+				<div class="space-y-2 p-2.5">
+					<div class="flex items-center justify-between border-b pb-2" style="border-color: var(--border);">
+						<span class="text-xs font-semibold">{m.filter_metrics_btn()}</span>
+						<button
+							type="button"
+							data-testid="metrics-reset"
+							class="chip rounded-md px-2 py-0.5 text-[11px] cursor-pointer"
+							onclick={() => appState.resetMetricFilters()}
+						>
+							{m.filter_metrics_reset()}
+						</button>
+					</div>
+
+					<div class="max-h-72 space-y-2 overflow-y-auto pr-0.5">
+						<div class="grid grid-cols-[88px_1fr_auto_1fr] items-center gap-1.5">
+							<span class="truncate text-[11px]" style="color: var(--fg-muted);">{m.filter_metric_sw()}</span>
+							<input
+								type="number"
+								min="1"
+								max="500"
+								data-testid="metric-min-works"
+								placeholder={m.filter_metrics_min()}
+								bind:value={appState.filters.minWorks}
+								onchange={() => void appState.recompute()}
+								class="num w-full rounded-md border px-2 py-1 text-[11px] outline-none focus:border-[var(--brand)]"
+								style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
+							/>
+							<span style="color: var(--fg-muted);">–</span>
+							<input
+								type="number"
+								min="1"
+								step="1"
+								data-testid="metric-max-sw"
+								placeholder={m.filter_metrics_max()}
+								value={appState.filters.metricFilters?.sw?.max ?? ''}
+								onchange={(e) => appState.setMetricFilter('sw', 'max', parseMetricInput(e.currentTarget.value))}
+								class="num w-full rounded-md border px-2 py-1 text-[11px] outline-none focus:border-[var(--brand)]"
+								style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
+							/>
+						</div>
+
+						{#each metricFields as field (field.key)}
+							<div class="grid grid-cols-[88px_1fr_auto_1fr] items-center gap-1.5">
+								<span class="truncate text-[11px]" style="color: var(--fg-muted);">
+									{field.label()}{field.suffix ? ` (${field.suffix})` : ''}
+								</span>
+								<input
+									type="number"
+									step={field.step}
+									data-testid={`metric-min-${field.key}`}
+									placeholder={m.filter_metrics_min()}
+									value={appState.filters.metricFilters?.[field.key]?.min ?? ''}
+									onchange={(e) => appState.setMetricFilter(field.key, 'min', parseMetricInput(e.currentTarget.value))}
+									class="num w-full rounded-md border px-2 py-1 text-[11px] outline-none focus:border-[var(--brand)]"
+									style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
+								/>
+								<span style="color: var(--fg-muted);">–</span>
+								<input
+									type="number"
+									step={field.step}
+									data-testid={`metric-max-${field.key}`}
+									placeholder={m.filter_metrics_max()}
+									value={appState.filters.metricFilters?.[field.key]?.max ?? ''}
+									onchange={(e) => appState.setMetricFilter(field.key, 'max', parseMetricInput(e.currentTarget.value))}
+									class="num w-full rounded-md border px-2 py-1 text-[11px] outline-none focus:border-[var(--brand)]"
+									style="background: var(--surface-subtle); border-color: var(--border); color: var(--fg);"
+								/>
+							</div>
+						{/each}
+					</div>
+				</div>
+			{/snippet}
+		</Popover>
 
 		<div class="inline-flex items-center gap-1.5">
 			<span style="color: var(--fg-muted);">{m.filter_year_range()}</span>
